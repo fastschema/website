@@ -57,6 +57,7 @@ const config = defineConfig({
           items: [
             { text: 'Getting Started', link: '/docs/getting-started' },
             { text: 'Configuration', link: '/docs/configuration' },
+            { text: 'Custom Branding', link: '/docs/custom-branding' },
             { text: 'Directory Structure', link: '/docs/directory-structure' },
             { text: 'Concepts', link: '/docs/concepts' },
           ]

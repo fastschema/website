@@ -41,6 +41,10 @@ Fastschema use environment variables for configuration. There are two ways to se
 | APP_BASE_URL                | String      | http://localhost:8000      |                                      The Base URL of the application |
 | APP_DASH_URL                | String      | http://localhost:8000/dash |                                  The Base URL of the admin dashboard |
 | APP_API_BASE_NAME           | String      | api                        |                                                    The API namespace |
+| APP_BRAND_NAME              | String      | APP_NAME                   |                    Dashboard brand name. See [Custom Branding](/docs/custom-branding). |
+| APP_BRAND_DESCRIPTION       | String      | -                          |                                       Dashboard brand tagline/description |
+| APP_BRAND_LOGO              | String      | -                          |               Dashboard brand logo (URL, data-URI, or inline SVG) |
+| APP_BRAND_FAVICON           | String      | -                          |                  Dashboard favicon (URL, data-URI, or inline SVG) |
 | DB_DRIVER                   | String      | sqlite                     |      Database driver. Available values:<br>`sqlite`, `mysql`, `pgx`. |
 | DB_NAME                     | String      | -                          |                                                        Database name |
 | DB_HOST                     | Number      | localhost                  |                                                        Database host |
