@@ -419,7 +419,7 @@ See the [Hooks](/docs/framework/hooks/#onpreuserregister) reference for more det
 
 ## Social / OAuth Login
 
-Social providers (GitHub, Google, ...) are configured under `AUTH` (`enabled_providers` + per-provider `client_id`/`client_secret`). The dashboard renders a button per enabled provider; the enabled set is exposed by `GET /api/auth/methods` (`{ "providers": [...], "otp": bool }`, names only, never secrets).
+Social providers (GitHub, Google, ...) are configured under `AUTH` (`enabled_providers` + per-provider `client_id`/`client_secret`). The dashboard renders a button per enabled provider; the enabled set is exposed by `GET /api/auth/methods` (`{ "providers": [...], "local": bool, "otp": bool }`, names only, never secrets). `providers` lists social providers only (the internal `local` entry is never included); `local` tells the dashboard whether to show the username/password form.
 
 Flow (browser):
 
@@ -429,6 +429,49 @@ Flow (browser):
 4. The dashboard reads the code and calls `auth().exchange(code)` (`POST /api/auth/exchange`), receiving the token over a direct request and persisting it through the SDK auth store. Where the token lives (cookie, localStorage, ...) is the SDK's concern, not the server's.
 
 Because the token is delivered through the one-time code rather than a server-set cookie, the storage mechanism stays pluggable on the client. The state cookie set in step 1 is a transient CSRF binding (not the token); it is matched on the callback and lapses by its short TTL.
+
+---
+
+## Federated-only login (disable local login)
+
+Deployments that must rely on an external identity provider can turn off
+password and OTP login entirely, leaving federated (social/OIDC) providers as
+the only way in. This lets the organization enforce MFA at the identity
+provider; a password or an email OTP is a single factor and does not meet that
+requirement on its own.
+
+Enable it with `AUTH_DISABLE_LOCAL_LOGIN=true`. When set:
+
+- `POST /api/auth/local/login` and the CLI local/OTP login endpoints return `403`.
+- Local self-service routes (`register`, `activate`, `recover`, `recover/reset`, ...) are not registered.
+- OTP login is turned off as well, even if `AUTH_OTP_ENABLED=true`.
+- `GET /api/auth/methods` returns `"local": false` and `"otp": false`, so the dashboard shows social buttons only.
+- The local provider stays available internally for email-change and admin password reset; only the login and self-service surfaces are gated.
+
+### Bootstrapping the admin account
+
+With local login disabled there is no password root that could sign in, so the
+first administrator is bootstrapped from an allowlist:
+
+```env
+AUTH_DISABLE_LOCAL_LOGIN=true
+AUTH_ADMIN_EMAILS=admin@acme.io,ops@acme.io
+```
+
+- On a fresh install the setup step seeds the built-in roles without creating a password account.
+- The first federated login whose (provider-verified) email matches `AUTH_ADMIN_EMAILS` is granted the admin role. Subsequent logins for those emails keep their existing role.
+- Only enable this with providers that return verified emails (for example Google or GitHub), since the grant trusts the provider-supplied address.
+
+### Safety
+
+- At least one social provider must be configured. If `AUTH_DISABLE_LOCAL_LOGIN=true` and no federated provider is enabled, the server refuses to start (there would be no way to log in).
+- Break-glass: restart with `AUTH_DISABLE_LOCAL_LOGIN=false` to temporarily restore password login (for example to reset an admin password), then re-enable it.
+- Enabling this mode locks out any pre-existing local (password) accounts; migrate those users to a federated identity or re-invite them.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `AUTH_DISABLE_LOCAL_LOGIN` | `false` | Reject password + OTP login; expose social providers only. |
+| `AUTH_ADMIN_EMAILS` | _(empty)_ | Comma-separated emails granted the admin role on first federated login. |
 
 ---
 

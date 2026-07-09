@@ -136,3 +136,35 @@ file, err := disk.Put(c, &fs.File{
   Reader: strings.NewReader("Hello, World!"),
 })
 ```
+
+### Registering an external file by URL
+
+A file record whose `path` is an absolute `http://` or `https://` URL points to an
+externally hosted file. FastSchema stores the URL as-is and serves it verbatim: the
+disk base URL is never prepended, and no bytes are downloaded. Such a record owns no
+storage object, so deleting it removes only the database row (the remote file is left
+untouched).
+
+You can register one through the content API without uploading a file:
+
+```bash
+curl -X POST http://localhost:8000/api/content/file \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "logo.png",
+    "path": "https://cdn.example.com/logo.png",
+    "type": "image/png",
+    "size": 0,
+    "disk": ""
+  }'
+```
+
+The dashboard exposes the same feature through the "From URL" button in the media
+library. With the SDK, use `file().registerURL()`:
+
+```ts
+await fs.file().registerURL({
+  url: "https://cdn.example.com/logo.png",
+  name: "logo.png", // optional, defaults to the file name in the URL
+});
+```
