@@ -51,20 +51,31 @@ POST /api/auth/local/register HTTP/1.1
 Content-Type: application/json
 
 {
-  "login": "newuser",
+  "username": "newuser",
   "email": "newuser@example.com",
-  "password": "secure_password"
+  "password": "secure_password",
+  "confirm_password": "secure_password"
 }
 ```
+
+`username`, `first_name` and `last_name` are optional. The confirmation field is required: the canonical key is `confirm_password`, and `password_confirmation` is accepted as an alias (the JavaScript SDK sends this form). When both are present, `confirm_password` wins.
+
+A missing email, password or confirmation returns `422`; mismatching passwords return `400`; an email that is already taken returns `400`.
 
 **Response (Success):**
 ```json
 {
-  "message": "Registration successful. Please activate your account."
+  "data": {
+    "activation": "manual"
+  }
 }
 ```
 
-User account requires activation (via email link) before login.
+`activation` echoes the configured activation method:
+
+- `auto`: the account is active immediately and can log in.
+- `manual`: the account stays inactive until an administrator activates it.
+- `email`: an activation link is emailed to the user. The activation email is sent in the background after the account is created, so a mail delivery problem is logged on the server but does not fail the registration.
 
 #### Activate Account
 
@@ -151,14 +162,17 @@ Content-Type: application/json
 
 {
   "token": "<recovery_token_from_email>",
-  "password": "new_password"
+  "password": "new_password",
+  "confirm_password": "new_password"
 }
 ```
+
+The confirmation field is required. As with registration, `password_confirmation` is accepted as an alias for `confirm_password`. OTP-based flows send `session_id` instead of `token`.
 
 **Response:**
 ```json
 {
-  "message": "Password reset successfully"
+  "data": true
 }
 ```
 
