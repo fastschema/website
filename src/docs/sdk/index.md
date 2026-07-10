@@ -182,6 +182,25 @@ const updated = await fs.schema("tag").update(id, {
 await fs.schema("tag").delete(id);
 ```
 
+### Delete multiple records
+
+`bulkDelete` takes a filter, not a list of ids, and resolves with the number of
+records the server actually removed. To delete a specific set of records, build
+the filter from their primary keys with `createPrimaryKeyFilter`, otherwise every
+record matching a broader filter is removed.
+
+```typescript
+import { createPrimaryKeyFilter } from "fastschema";
+
+const deleted = await fs
+  .schema("tag")
+  .bulkDelete(createPrimaryKeyFilter("id", [1, 2, 3]));
+```
+
+The returned count can be lower than the number of ids you passed if the server
+refuses part of the request, so compare it against your selection rather than
+assuming every record was deleted.
+
 ### Upload files
 
 ```typescript
