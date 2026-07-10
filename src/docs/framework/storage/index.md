@@ -91,6 +91,19 @@ There are two methods for configuring disks:
 
 If there is no configuration for the default disk, the first disk in the configuration will be used as the default disk.
 
+### Serving files at the root path
+
+`public_path` decides the URL prefix a local disk is served under. It defaults to `/files`, but any
+prefix is accepted, including `/`.
+
+API routes are always matched before static files, so a file on disk can never take over an API URL,
+even when `public_path` is `/`. Serving a disk at the root is still a broad choice: every request that
+does not match an API route is looked up on disk first. FastSchema logs a warning at startup when it
+sees `public_path: "/"`, and the request log keeps recording those requests either way.
+
+Static mounts match on whole path segments. A disk published at `/files` serves `/files` and
+`/files/photo.png`, and leaves `/filesystem` alone.
+
 ## Usage
 
 ### Creating a new disk

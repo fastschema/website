@@ -43,6 +43,33 @@ await fs.auth().login({
 await fs.init();
 ```
 
+## Expired sessions
+
+When the server has refresh tokens enabled, the SDK renews the access token on its own: a request
+answered with `401` triggers one refresh and is then retried once. Requests that arrive together
+share a single refresh call, so a rotated refresh token is never spent twice.
+
+A refresh only fails for good when the server rejects the refresh token (any `4xx`). The SDK then
+clears both tokens and calls `onAuthExpired`, which is where an app prompts the user to sign in
+again:
+
+```typescript
+const fs = new FastSchema("http://localhost:8000", {
+  onAuthExpired: () => {
+    // The session is gone. Ask the user to sign in again.
+  },
+});
+```
+
+`onAuthExpired` never fires for a visitor who was not signed in.
+
+A refresh that fails because the server is unreachable or answers `5xx` leaves both tokens in place
+and does not report an expired session: an outage is not a sign-out. The original request fails, and
+the next one refreshes again.
+
+`auth().refreshToken()` follows the same rule. It resolves to `undefined` when the session is gone,
+and throws only on a server or network failure.
+
 ## Schema operations
 
 ### Create schema

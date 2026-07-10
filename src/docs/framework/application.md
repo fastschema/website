@@ -106,6 +106,9 @@ By default, all the Admin Panel routes are prefixed with `/admin`, you can chang
 Changing the `APIBaseName` and `DashBaseName` affect the functionality of the FastSchema Admin Panel and the Admin frontend source code must be updated accordingly.
 
 The `APIBaseName` and `DashBaseName` should not contain any special characters, spaces or slashes.
+
+They must also differ from each other. Giving both the same value would let the Admin Panel answer
+every API request, so FastSchema refuses to start in that case.
 :::
 
 ### Logger
