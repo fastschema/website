@@ -1,4 +1,14 @@
 {
   "title": "Framework",
-  "pages": ["application", "resource"]
+  "pages": [
+    "application",
+    "resource",
+    "database",
+    "hooks",
+    "logging",
+    "storage",
+    "mail",
+    "testing",
+    "deployment"
+  ]
 }

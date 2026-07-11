@@ -1,4 +1,4 @@
 {
   "title": "Resource",
-  "pages": ["handler"]
+  "pages": ["handler", "meta", "helpers", "openapi-spec", "resolver"]
 }

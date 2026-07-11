@@ -1,4 +1,14 @@
 {
   "title": "Backend",
-  "pages": ["access-control", "authentication"]
+  "pages": [
+    "access-control",
+    "authentication",
+    "list-records",
+    "create-record",
+    "update-record",
+    "delete-record",
+    "bulk-update",
+    "bulk-delete",
+    "realtime-updates"
+  ]
 }

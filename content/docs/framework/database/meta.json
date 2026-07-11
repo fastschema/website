@@ -1,0 +1,12 @@
+{
+  "title": "Database",
+  "pages": [
+    "system-schema",
+    "query",
+    "mutation",
+    "relations",
+    "raw-sql",
+    "transaction",
+    "migrations"
+  ]
+}

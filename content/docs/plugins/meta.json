@@ -1,4 +1,4 @@
 {
   "title": "Plugins",
-  "pages": ["configuration", "apis"]
+  "pages": ["configuration", "initialization", "apis", "rules"]
 }
