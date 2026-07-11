@@ -111,6 +111,17 @@ figure[data-rehype-pretty-code-figure] pre {
   background-color: var(--codebg);
 }
 
+/* Shiki's GitHub comment gray (#6A737D) lands at ~4.0:1 on the design's dark
+   code surface, just under the 4.5:1 AA floor. Nudge comment tokens lighter in
+   dark and darker in light so they clear AA without altering the rest of the
+   palette. */
+.shiki [style*='--shiki-dark:#6A737D'] {
+  --shiki-dark: #767f8a !important;
+}
+.shiki [style*='--shiki-light:#6A737D'] {
+  --shiki-light: #5f6b7a !important;
+}
+
 /* Sticky nav gets the translucent blurred background from the design. */
 #nd-nav,
 #nd-subnav {

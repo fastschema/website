@@ -23,7 +23,7 @@ export function DemoLaunchCard({
       }}
     >
       <div style={{ width: 'min(560px, 100%)', textAlign: 'center' }}>
-        <h3
+        <h2
           style={{
             fontFamily: 'var(--font-display)',
             fontWeight: 700,
@@ -34,7 +34,7 @@ export function DemoLaunchCard({
           }}
         >
           Design your data. Get an API.
-        </h3>
+        </h2>
         <p
           style={{
             fontSize: 15,
