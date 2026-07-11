@@ -86,9 +86,9 @@ export function HomeHero() {
               fontSize: 12,
             }}
           >
-            v1.0
+            MIT
           </span>
-          Open-source BaaS and Headless CMS, powered by Go
+          Open-source Backend as a Service and Go web framework
         </div>
         <h1
           style={{
@@ -113,8 +113,9 @@ export function HomeHero() {
             margin: '0 auto 36px',
           }}
         >
-          Model your content, and FastSchema generates the database, REST APIs,
-          OpenAPI docs and an admin dashboard instantly. No code required.
+          Model your data as schemas and FastSchema generates the database, REST
+          APIs, OpenAPI docs and an admin dashboard instantly. Run it standalone
+          or embed it in your Go app.
         </p>
         <div
           style={{

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 
-const DOCKER_CMD = 'docker run fastschema';
+const DOCKER_CMD = 'docker run -p 8000:8000 ghcr.io/fastschema/fastschema';
 
 export function HomeCta() {
   const [copied, setCopied] = useState(false);

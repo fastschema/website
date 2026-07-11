@@ -78,7 +78,7 @@ export function ApiEndpointList({
             color: 'var(--dim)',
           }}
         >
-          Generated endpoints{live ? ` (${schemas.length} schemas)` : ''}
+          Generated endpoints
         </span>
         {live && (
           <button

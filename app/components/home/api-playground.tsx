@@ -64,9 +64,8 @@ export function ApiPlayground() {
             The API is generated. Try it live.
           </h2>
           <p style={{ fontSize: 16, lineHeight: 1.6, color: 'var(--muted)', margin: 0 }}>
-            Every schema you model gets full REST endpoints instantly. Run them
-            here against the same in-browser backend - the records you create in
-            the dashboard show up in the responses.
+            Every schema gets full REST endpoints instantly - run them against the
+            demo above, including the records you just created.
           </p>
         </div>
 

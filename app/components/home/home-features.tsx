@@ -65,7 +65,7 @@ const FEATURES = [
   },
   {
     title: 'File and media',
-    body: 'Built-in uploads and storage with local or S3-compatible disks, served straight from the CMS.',
+    body: 'Built-in uploads and storage with local or S3-compatible disks, served straight from the backend.',
     icon: (
       <svg {...ICON_PROPS}>
         <rect x="4" y="6" width="16" height="13" rx="2" />
@@ -79,7 +79,7 @@ export function HomeFeatures() {
   return (
     <section id="features" style={{ padding: '90px 28px' }}>
       <div className="fs-container">
-        <div style={{ marginBottom: 48, maxWidth: 600 }}>
+        <div style={{ maxWidth: 600, margin: '0 auto 48px', textAlign: 'center' }}>
           <div className="fs-eyebrow" style={{ marginBottom: 14 }}>
             Everything included
           </div>

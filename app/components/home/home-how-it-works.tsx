@@ -5,7 +5,7 @@ const STEPS = [
     body: 'One Docker command spins up the server, database and dashboard.',
     code: (
       <>
-        <span style={{ color: 'var(--acc-text)' }}>$</span> docker run fastschema
+        <span style={{ color: 'var(--acc-text)' }}>$</span> docker run ghcr.io/fastschema/fastschema
       </>
     ),
   },

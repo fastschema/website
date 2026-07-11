@@ -7,17 +7,13 @@ export function WasmDemoLauncher() {
   return (
     <section id="demo" style={{ padding: '48px 28px 24px' }}>
       <div className="fs-container">
-        <div style={{ maxWidth: 600, margin: '0 auto 28px', textAlign: 'center' }}>
-          <div className="fs-eyebrow" style={{ marginBottom: 14 }}>
+        <div style={{ maxWidth: 620, margin: '0 auto 22px', textAlign: 'center' }}>
+          <div className="fs-eyebrow" style={{ marginBottom: 12 }}>
             Live demo - the real dashboard
           </div>
-          <h2 className="fs-h2" style={{ marginBottom: 14 }}>
-            Design your data. Get an API.
-          </h2>
           <p style={{ fontSize: 16, lineHeight: 1.6, color: 'var(--muted)', margin: 0 }}>
-            This is the actual FastSchema dashboard, running entirely in your browser
-            as WebAssembly. Add a schema, create content, hit the generated API - no
-            server, no signup.
+            The actual FastSchema dashboard, running in your browser as WebAssembly.
+            No server, no signup.
           </p>
         </div>
 
@@ -66,7 +62,7 @@ export function WasmDemoLauncher() {
                     color: 'var(--fg)',
                   }}
                 >
-                  FastSchema, running in your browser
+                  Design your data. Get an API.
                 </h3>
                 <p
                   style={{
@@ -77,8 +73,8 @@ export function WasmDemoLauncher() {
                     maxWidth: 460,
                   }}
                 >
-                  The whole backend - dashboard, REST API, ent + atlas and SQLite -
-                  boots inside this tab. Nothing is downloaded until you launch.
+                  Add a schema, create content, hit the generated API. The whole
+                  backend boots inside this tab - nothing downloads until you launch.
                 </p>
                 <button
                   type="button"
