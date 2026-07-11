@@ -2,13 +2,13 @@
 @import 'fumadocs-ui/css/neutral.css';
 @import 'fumadocs-ui/css/preset.css';
 
-/* Font families wired to Fumadocs + Tailwind. Sora for display headings,
-   Manrope for body/UI, JetBrains Mono for code. Vietnamese headings fall back
-   to Manrope Variable because Sora has no vietnamese subset. */
+/* Font families wired to Fumadocs + Tailwind. Inter for display headings and
+   body/UI (matching the admin dashboard), JetBrains Mono for code. Both ship
+   the vietnamese subset. */
 @theme {
-  --font-sans: 'Manrope Variable', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
-  --font-display: 'Sora Variable', 'Manrope Variable', system-ui, sans-serif;
+  --font-display: 'Inter Variable', system-ui, -apple-system, sans-serif;
 }
 
 /* Light theme (design light overrides). Orange is never used as normal body
@@ -81,7 +81,8 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0px !important;
 }
 
-/* Display headings: Sora + the design's signature negative letter-spacing. */
+/* Display headings: Inter with the design's negative letter-spacing, eased a
+   touch since Inter runs tighter than Sora at heading sizes. */
 h1,
 h2,
 h3,
@@ -91,12 +92,12 @@ h4,
 .prose h3,
 .prose h4 {
   font-family: var(--font-display);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 h1,
 .prose h1 {
-  letter-spacing: -0.035em;
+  letter-spacing: -0.025em;
 }
 
 /* Prose links pick the AA-safe orange per theme. */
