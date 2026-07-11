@@ -53,6 +53,10 @@ export function WasmDemoLauncher() {
     setPhase('loading');
     setStatus('Booting FastSchema');
     downloadDone.current = false;
+    // Start the dash with its sidebar collapsed so the schema editor gets the
+    // space. Same-origin, so the iframe reads this before it mounts; the visitor
+    // can still expand it with the sidebar trigger.
+    document.cookie = 'sidebar_state=false; path=/';
     try {
       await launchDemo();
       setPercent(100);
