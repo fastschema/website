@@ -1,6 +1,6 @@
 {
   "include": ["**/*", ".react-router/types/**/*"],
-  "exclude": ["node_modules", "build", "src", ".vitepress"],
+  "exclude": ["node_modules", "build"],
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
     "types": ["node", "vite/client"],

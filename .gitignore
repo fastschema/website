@@ -14,7 +14,6 @@ build
 .DS_Store
 *.log
 
-# WASM demo blob is injected at deploy time, not tracked in git (11.7 MiB).
-# The small shell scripts (sw.js, wasm_exec.js, memfs-*.js) are committed.
-public/fs.wasm.gz
+# The compressed WASM demo blob (public/fs.wasm.gz, ~11.7 MiB) IS committed so
+# the Pages artifact ships it. The raw uncompressed build (public/fs.wasm) is not.
 public/fs.wasm
