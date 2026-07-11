@@ -9,7 +9,7 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 
 A UserSchema is a schema created by users through the Admin UI. It is stored in JSON format, can be used to generate database table and is't represented by a Go struct.
 
-For more information, see [Schema](/docs/concepts.html#schema).
+For more information, see [Schema](/docs/concepts#schema).
 
 From now on, we will refer to the `UserSchema` as `Schema`.
 
@@ -286,7 +286,7 @@ A System Schema can be customized using both the `fs` tag and the `Schema()` met
 
 A Go struct property includes only the field name and type, which is quite limited.
 
-In contrast, a Schema Field contains additional properties that allow for greater customization (see [Field](/docs/concepts.html#field)).
+In contrast, a Schema Field contains additional properties that allow for greater customization (see [Field](/docs/concepts#field)).
 
 FastSchema enables you to provide more detailed information about the field using `struct tags` for customization.
 
@@ -303,7 +303,7 @@ FastSchema uses the `json` tag to customize the field `name`.
 **Using the `fs` tag, you can customize the field with the following properties:**
 
 - `label_field`: Select the field as the schema label field.
-- `type`: Custom the field type, refer to [Field](/docs/concepts.html#field) for the list of available types.
+- `type`: Custom the field type, refer to [Field](/docs/concepts#field) for the list of available types.
 - `label`: Custom the field label.
 - `size`: Custom the field size.
 - `multiple`: Custom the field to accept multiple values. Only field with type `file` supports this property.
@@ -660,7 +660,7 @@ type Blog struct {
 
 <Callout type="info">
 
-A field can also be customized using [Customize schema using a struct method](/docs/framework/database/system-schema.html#customize-schema-using-a-struct-method)
+A field can also be customized using [Customize schema using a struct method](/docs/framework/database/system-schema#customize-schema-using-the-schema-method)
 
 </Callout>
 

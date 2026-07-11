@@ -11,7 +11,7 @@ const COLUMNS: Col[] = [
     links: [
       { label: 'Features', href: '/#features' },
       { label: 'Plugins', href: '/docs/plugins' },
-      { label: 'Changelog', href: '/docs/release' },
+      { label: 'Changelog', href: '/docs/release-notes' },
       { label: 'Roadmap', href: GITHUB_URL, external: true },
     ],
   },
