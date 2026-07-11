@@ -2,11 +2,25 @@
 // three traffic-light dots and a mock address, over the launch card or the dash
 // iframe.
 
+import { useEffect, useState } from 'react';
+
 function dot(color: string): React.CSSProperties {
   return { width: 11, height: 11, borderRadius: 999, background: color };
 }
 
+// The demo runs on whatever origin the visitor is viewing, so show their real
+// host. window.location is client-only; render a stable fallback during
+// prerender/hydration, then swap to the actual host after mount.
+function useDemoAddress() {
+  const [host, setHost] = useState('fastschema.com');
+  useEffect(() => {
+    if (window.location.host) setHost(window.location.host);
+  }, []);
+  return `${host}/dash`;
+}
+
 export function DemoBrowserChrome({ children }: { children: React.ReactNode }) {
+  const address = useDemoAddress();
   return (
     <div
       style={{
@@ -39,7 +53,7 @@ export function DemoBrowserChrome({ children }: { children: React.ReactNode }) {
             marginLeft: 4,
           }}
         >
-          localhost:8000/dash
+          {address}
         </span>
       </div>
       {children}
