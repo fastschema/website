@@ -1,0 +1,215 @@
+/*
+  Homepage design tokens and reusable primitives.
+
+  The marketing homepage is always dark (design decision), so only the dark
+  values are defined here, scoped under .fs-home to keep them fully isolated
+  from the docs theme in global.css. Colors and fonts reference the shared
+  --font-* variables wired by the scaffold.
+*/
+
+.fs-home {
+  --acc: #ff7b14;
+  --bg: #08090b;
+  --panel: #0b0d10;
+  --fg: #f3f4f6;
+  --fg2: #e5e7eb;
+  --text: #c2c6cd;
+  --muted: #9aa0aa;
+  --dim: #6b7280;
+  --faint: #5b616b;
+  --foot: #7a8089;
+  --border-soft: rgba(255, 255, 255, 0.07);
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.13);
+  --fill-1: rgba(255, 255, 255, 0.025);
+  --fill-2: rgba(255, 255, 255, 0.05);
+  --fill-3: rgba(255, 255, 255, 0.08);
+  --logo-ink: #f3f4f6;
+  --code-fg: #b8bdc6;
+  --surface: #0b0d10;
+  --chrome: #0d0f12;
+  --inset: #08090b;
+  --field: #111419;
+  --codebg: #0c0e12;
+  --sc-key: #7dd3fc;
+  --sc-str: #86efac;
+  --sc-num: #fbbf24;
+  --sc-bool: #c084fc;
+  --sc-rel: #93c5fd;
+  --sc-com: #6b7280;
+  --m-get: #34d399;
+  --m-post: #60a5fa;
+  --m-del: #f87171;
+  --w07: rgba(255, 255, 255, 0.07);
+  --w08: rgba(255, 255, 255, 0.08);
+  --w10: rgba(255, 255, 255, 0.1);
+  --w12: rgba(255, 255, 255, 0.12);
+  --w14: rgba(255, 255, 255, 0.14);
+  --w20: rgba(255, 255, 255, 0.2);
+  --w28: rgba(255, 255, 255, 0.28);
+
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.fs-container {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.fs-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+
+.fs-h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(28px, 3.6vw, 40px);
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.fs-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 26px;
+  background: var(--panel);
+  transition: border-color 0.2s ease;
+}
+
+.fs-card:hover {
+  border-color: var(--border-strong);
+}
+
+.fs-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #08090b;
+  background: var(--acc);
+  border: none;
+  padding: 13px 22px;
+  border-radius: 10px;
+  cursor: pointer;
+  box-shadow: 0 0 28px color-mix(in oklab, var(--acc), transparent 68%);
+  transition: filter 0.15s ease;
+}
+
+.fs-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.fs-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  background: var(--fill-2);
+  border: 1px solid var(--border-strong);
+  padding: 13px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.fs-btn-secondary:hover {
+  background: var(--fill-3);
+}
+
+.fs-code-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--code-fg);
+  background: var(--chrome);
+  border: 1px solid var(--w10);
+  padding: 11px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.fs-code-chip:hover {
+  border-color: var(--w20);
+}
+
+.fs-navlink {
+  cursor: pointer;
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.fs-navlink:hover {
+  color: var(--fg);
+}
+
+.fs-footlink {
+  cursor: pointer;
+  color: var(--foot);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.fs-footlink:hover {
+  color: var(--fg);
+}
+
+.fs-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.fs-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+}
+
+.fs-split-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 56px;
+  align-items: center;
+}
+
+.fs-footer-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  gap: 40px;
+}
+
+@media (max-width: 900px) {
+  .fs-feature-grid,
+  .fs-steps-grid {
+    grid-template-columns: 1fr;
+  }
+  .fs-split-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .fs-footer-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+}
+
+@media (max-width: 560px) {
+  .fs-footer-grid {
+    grid-template-columns: 1fr;
+  }
+}
