@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { DemoBrowserChrome } from './demo-browser-chrome';
+import { DemoLaunchCard } from './demo-launch-card';
 import { useDemo } from './demo-provider';
 
 const IFRAME_SRC = '/dash/schemas/edit?schema=blog';
@@ -24,6 +25,21 @@ export function WasmDemoLauncher() {
     };
   }, [fullscreen]);
 
+  // Fullscreen is a phone-only affordance; the in-line demo already has room on
+  // wider screens. Leave it automatically once the viewport grows past the
+  // phone breakpoint (for example on rotating to landscape) so a visitor is
+  // never stranded in the fixed layer if the floating exit is missed.
+  useEffect(() => {
+    if (!fullscreen) return;
+    const mq = window.matchMedia('(min-width: 601px)');
+    const onChange = () => {
+      if (mq.matches) setFullscreen(false);
+    };
+    onChange();
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, [fullscreen]);
+
   const readyActions = (
     <>
       <span className="fs-demo-note" style={{ fontSize: 12, color: 'var(--dim)' }}>
@@ -33,10 +49,10 @@ export function WasmDemoLauncher() {
         <button
           type="button"
           className="fs-btn-secondary fs-demo-mobile-only"
-          onClick={() => setFullscreen((value) => !value)}
+          onClick={() => setFullscreen(true)}
           style={{ padding: '4px 12px', fontSize: 12 }}
         >
-          {fullscreen ? 'Close' : 'Fullscreen'}
+          Fullscreen
         </button>
         <button
           type="button"
@@ -51,10 +67,12 @@ export function WasmDemoLauncher() {
   );
 
   // A single iframe instance restyled by the fullscreen class, so toggling the
-  // layer never remounts (and never reboots) the dash.
+  // layer never remounts (and never reboots) the dash. The exit control lives
+  // outside the title bar as a fixed, breakpoint-independent button, so it stays
+  // reachable at every size and orientation.
   const liveDash = (
     <div className={fullscreen ? 'fs-demo-fullscreen' : undefined}>
-      <DemoBrowserChrome actions={readyActions}>
+      <DemoBrowserChrome actions={fullscreen ? undefined : readyActions}>
         <iframe
           title="FastSchema dashboard"
           src={IFRAME_SRC}
@@ -67,6 +85,28 @@ export function WasmDemoLauncher() {
           }}
         />
       </DemoBrowserChrome>
+      {fullscreen && (
+        <button
+          type="button"
+          className="fs-demo-exit"
+          onClick={() => setFullscreen(false)}
+          aria-label="Exit fullscreen"
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 4l8 8M12 4l-8 8" />
+          </svg>
+          Close
+        </button>
+      )}
     </div>
   );
 
@@ -87,93 +127,12 @@ export function WasmDemoLauncher() {
           liveDash
         ) : (
           <DemoBrowserChrome>
-            <div
-              style={{
-                minHeight: 420,
-                display: 'grid',
-                placeItems: 'center',
-                padding: 24,
-              }}
-            >
-              <div style={{ width: 'min(560px, 100%)', textAlign: 'center' }}>
-                <h3
-                  style={{
-                    fontFamily: 'var(--font-display)',
-                    fontWeight: 700,
-                    fontSize: 'clamp(20px, 5vw, 24px)',
-                    letterSpacing: '-0.02em',
-                    margin: '0 0 10px',
-                    color: 'var(--fg)',
-                  }}
-                >
-                  Design your data. Get an API.
-                </h3>
-                <p
-                  style={{
-                    fontSize: 15,
-                    lineHeight: 1.55,
-                    color: 'var(--muted)',
-                    margin: '0 auto 24px',
-                    maxWidth: 460,
-                  }}
-                >
-                  Add a schema, create content, hit the generated API. The whole
-                  backend boots inside this tab - nothing downloads until you launch.
-                </p>
-                <button
-                  type="button"
-                  className="fs-btn-primary"
-                  onClick={launch}
-                  disabled={phase === 'loading'}
-                  style={{ opacity: phase === 'loading' ? 0.6 : 1 }}
-                >
-                  {phase === 'loading' ? 'Launching...' : 'Launch the demo'}
-                </button>
-
-                {(phase === 'loading' || phase === 'error') && (
-                  <div style={{ marginTop: 22 }}>
-                    <div
-                      style={{
-                        height: 6,
-                        borderRadius: 999,
-                        background: 'var(--field)',
-                        overflow: 'hidden',
-                      }}
-                    >
-                      <span
-                        style={{
-                          display: 'block',
-                          height: '100%',
-                          width: `${percent}%`,
-                          background: 'var(--acc)',
-                          transition: 'width 0.2s ease',
-                        }}
-                      />
-                    </div>
-                    <p
-                      style={{
-                        marginTop: 12,
-                        fontSize: 13,
-                        fontFamily: 'var(--font-mono)',
-                        color: phase === 'error' ? 'var(--m-del)' : 'var(--muted)',
-                      }}
-                    >
-                      {status}
-                    </p>
-                  </div>
-                )}
-
-                <p
-                  style={{
-                    marginTop: 22,
-                    fontSize: 12.5,
-                    color: 'var(--dim)',
-                  }}
-                >
-                  Your data stays in this browser only. Nothing is sent to a server.
-                </p>
-              </div>
-            </div>
+            <DemoLaunchCard
+              phase={phase}
+              percent={percent}
+              status={status}
+              onLaunch={launch}
+            />
           </DemoBrowserChrome>
         )}
       </div>
