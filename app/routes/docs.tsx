@@ -11,6 +11,10 @@ import browserCollections from 'collections/browser';
 import { baseOptions } from '@/lib/layout.shared';
 import { useFumadocsLoader } from 'fumadocs-core/source/client';
 import { useMDXComponents } from '@/components/mdx';
+import {
+  DocsPageActions,
+  DocsPageActionsProvider,
+} from '@/components/docs/docs-page-actions';
 
 export async function loader({ params }: Route.LoaderArgs) {
   const slugs = params['*'].split('/').filter((v) => v.length > 0);
@@ -19,6 +23,9 @@ export async function loader({ params }: Route.LoaderArgs) {
 
   return {
     path: page.path,
+    // Raw-markdown twin emitted by scripts/emit-docs-markdown.mjs at build time.
+    mdUrl: page.url === '/docs' ? '/docs/index.md' : `${page.url}.md`,
+    editUrl: `https://github.com/fastschema/website/edit/master/content/docs/${page.path}`,
     pageTree: await source.serializePageTree(source.getPageTree()),
   };
 }
@@ -30,6 +37,7 @@ const clientLoader = browserCollections.docs.createClientLoader({
         <title>{frontmatter.title}</title>
         <meta name="description" content={frontmatter.description} />
         <DocsTitle>{frontmatter.title}</DocsTitle>
+        <DocsPageActions />
         <DocsDescription>{frontmatter.description}</DocsDescription>
         <DocsBody>
           <Mdx components={useMDXComponents()} />
@@ -41,10 +49,13 @@ const clientLoader = browserCollections.docs.createClientLoader({
 
 export default function Page({ loaderData }: Route.ComponentProps) {
   const { path, pageTree } = useFumadocsLoader(loaderData);
+  const { mdUrl, editUrl } = loaderData;
 
   return (
     <DocsLayout {...baseOptions()} tree={pageTree}>
-      {clientLoader.useContent(path)}
+      <DocsPageActionsProvider value={{ mdUrl, editUrl }}>
+        {clientLoader.useContent(path)}
+      </DocsPageActionsProvider>
     </DocsLayout>
   );
 }
