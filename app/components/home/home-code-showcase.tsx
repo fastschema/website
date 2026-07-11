@@ -61,7 +61,7 @@ export function HomeCodeShowcase() {
                 key={check}
                 style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}
               >
-                <span style={{ color: 'var(--acc)', marginTop: 2 }}>+</span>
+                <span style={{ color: 'var(--acc-text)', marginTop: 2 }}>+</span>
                 <span style={{ fontSize: 14, color: 'var(--text)' }}>{check}</span>
               </div>
             ))}

@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import { FastschemaLogo } from './fastschema-logo';
+import { ThemeToggle } from './theme-toggle';
 
 const GITHUB_URL = 'https://github.com/fastschema/fastschema';
 
@@ -24,7 +25,7 @@ export function HomeNav() {
         padding: '0 28px',
         height: 64,
         borderBottom: '1px solid var(--border-soft)',
-        background: 'rgba(8, 9, 11, 0.72)',
+        background: 'var(--nav-bg)',
         backdropFilter: 'blur(14px)',
         WebkitBackdropFilter: 'blur(14px)',
       }}
@@ -67,6 +68,7 @@ export function HomeNav() {
         </div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <ThemeToggle />
         <a
           href={GITHUB_URL}
           target="_blank"

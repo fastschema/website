@@ -5,7 +5,7 @@ const STEPS = [
     body: 'One Docker command spins up the server, database and dashboard.',
     code: (
       <>
-        <span style={{ color: 'var(--acc)' }}>$</span> docker run fastschema
+        <span style={{ color: 'var(--acc-text)' }}>$</span> docker run fastschema
       </>
     ),
   },
@@ -63,7 +63,7 @@ export function HomeHowItWorks() {
                     fontFamily: 'var(--font-display)',
                     fontWeight: 700,
                     fontSize: 15,
-                    color: 'var(--acc)',
+                    color: 'var(--acc-text)',
                     width: 30,
                     height: 30,
                     border: '1px solid color-mix(in oklab, var(--acc), transparent 60%)',

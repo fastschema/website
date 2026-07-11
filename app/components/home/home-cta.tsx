@@ -85,7 +85,7 @@ export function HomeCta() {
               className="fs-code-chip"
               style={{ padding: '14px 18px', borderRadius: 11 }}
             >
-              <span style={{ color: 'var(--acc)' }}>$</span>
+              <span style={{ color: 'var(--acc-text)' }}>$</span>
               <span>{DOCKER_CMD}</span>
               <span
                 style={{

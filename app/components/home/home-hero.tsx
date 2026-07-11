@@ -81,7 +81,7 @@ export function HomeHero() {
               padding: '2px 9px',
               borderRadius: 999,
               background: 'color-mix(in oklab, var(--acc), transparent 84%)',
-              color: 'var(--acc)',
+              color: 'var(--acc-text)',
               fontWeight: 600,
               fontSize: 12,
             }}
@@ -102,7 +102,7 @@ export function HomeHero() {
         >
           Your entire backend,
           <br />
-          defined in a <span style={{ color: 'var(--acc)' }}>schema</span>.
+          defined in a <span style={{ color: 'var(--acc-text)' }}>schema</span>.
         </h1>
         <p
           style={{
@@ -141,7 +141,7 @@ export function HomeHero() {
           </a>
         </div>
         <button type="button" onClick={copyDocker} className="fs-code-chip">
-          <span style={{ color: 'var(--acc)' }}>$</span>
+          <span style={{ color: 'var(--acc-text)' }}>$</span>
           <span>{DOCKER_CMD}</span>
           <span
             style={{
