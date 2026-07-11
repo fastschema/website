@@ -27,7 +27,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body className="flex flex-col min-h-screen">
-        <RootProvider theme={{ defaultTheme: 'dark' }} search={{ options: { type: 'static' } }}>
+        <RootProvider
+          theme={{ defaultTheme: 'dark' }}
+          search={{ options: { type: 'static', api: '/search-index' } }}
+        >
           {children}
         </RootProvider>
         <ScrollRestoration />

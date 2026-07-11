@@ -10,6 +10,7 @@ const IDB_NAME = 'fastschema-wasm-demo';
 const SW_URL = '/sw.js';
 const LOGIN_URL = '/api/auth/local/login';
 const BOOT_TIMEOUT_MS = 60000;
+const CONTROLLER_TIMEOUT_MS = 10000;
 
 export type DemoProgress = { loaded: number; total: number; ratio: number };
 
@@ -18,6 +19,13 @@ type ErrorHandler = (message: string) => void;
 
 export function isDemoSupported(): boolean {
   return typeof navigator !== 'undefined' && 'serviceWorker' in navigator;
+}
+
+// Only the compressed fs.wasm.gz ships, so the demo also needs the native
+// DecompressionStream to gunzip it in the browser (no raw fallback). A browser
+// missing it cannot run the live demo.
+export function isLiveDemoSupported(): boolean {
+  return isDemoSupported() && typeof DecompressionStream === 'function';
 }
 
 // Listen for the worker's real byte-progress and error broadcasts. Returns an
@@ -44,23 +52,46 @@ export function subscribeDemoProgress(
   return () => navigator.serviceWorker.removeEventListener('message', listener);
 }
 
-// Register the SW at root scope and wait until it controls the page. The first
-// /api call blocks until the wasm app has booted, so the caller then runs
-// autoLoginDemo to double as the readiness wait.
+// Register the SW at root scope, wait until it controls the page, then ask it to
+// boot. The worker only boots on this message (or a later app request), so a
+// docs-only visitor never triggers the download. The first /api call blocks until
+// the wasm app has booted, so autoLoginDemo doubles as the readiness wait.
 export async function launchDemo(): Promise<void> {
   if (!isDemoSupported()) {
     throw new Error('Service Workers are not available in this browser.');
   }
-  await navigator.serviceWorker.register(SW_URL, { scope: '/' });
+  const registration = await navigator.serviceWorker.register(SW_URL, { scope: '/' });
   await navigator.serviceWorker.ready;
-  if (!navigator.serviceWorker.controller) {
-    await new Promise<void>((resolve) => {
-      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), {
-        once: true,
-      });
-    });
-  }
+  await waitForController();
+  const worker = navigator.serviceWorker.controller ?? registration.active;
+  worker?.postMessage({ type: 'boot' });
   await autoLoginDemo();
+}
+
+// Resolve once the worker controls this page. Polls alongside the one-shot
+// controllerchange event so a claim that lands between .ready and the listener is
+// not missed, and rejects after a deadline instead of hanging on "Launching...".
+function waitForController(): Promise<void> {
+  if (navigator.serviceWorker.controller) return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    const settle = () => {
+      if (!navigator.serviceWorker.controller) return;
+      cleanup();
+      resolve();
+    };
+    const poll = setInterval(settle, 200);
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('The demo runtime did not start in time. Please try again.'));
+    }, CONTROLLER_TIMEOUT_MS);
+    const cleanup = () => {
+      clearInterval(poll);
+      clearTimeout(timer);
+      navigator.serviceWorker.removeEventListener('controllerchange', settle);
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', settle);
+    settle();
+  });
 }
 
 // Log in as the seeded demo admin and drop the JWT into the `token` cookie the

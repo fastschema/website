@@ -1,57 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  isDemoSupported,
+  isLiveDemoSupported,
   launchDemo,
   resetDemo,
   subscribeDemoProgress,
 } from '@/lib/wasm-demo-loader';
+import { DemoBrowserChrome } from './demo-browser-chrome';
+
+const UNSUPPORTED_MESSAGE =
+  'Your browser does not support the live demo. Please use a recent version of Chrome, Firefox, Edge or Safari.';
 
 type Phase = 'idle' | 'loading' | 'ready' | 'error';
-
-function BrowserChrome({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      style={{
-        border: '1px solid var(--w10)',
-        borderRadius: 14,
-        background: 'var(--surface)',
-        overflow: 'hidden',
-        boxShadow: '0 30px 80px -30px rgba(0,0,0,.7)',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          padding: '11px 16px',
-          borderBottom: '1px solid var(--w07)',
-        }}
-      >
-        <span style={{ display: 'flex', gap: 6 }} aria-hidden="true">
-          <i style={dot('#f87171')} />
-          <i style={dot('#fbbf24')} />
-          <i style={dot('#34d399')} />
-        </span>
-        <span
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 12.5,
-            color: 'var(--dim)',
-            marginLeft: 4,
-          }}
-        >
-          localhost:8000/dash
-        </span>
-      </div>
-      {children}
-    </div>
-  );
-}
-
-function dot(color: string): React.CSSProperties {
-  return { width: 11, height: 11, borderRadius: 999, background: color };
-}
 
 export function WasmDemoLauncher() {
   const [phase, setPhase] = useState<Phase>('idle');
@@ -75,16 +34,20 @@ export function WasmDemoLauncher() {
       },
       (message) => {
         setPhase('error');
-        setStatus(`Failed to load runtime: ${message}`);
+        setStatus(
+          message === 'unsupported-browser'
+            ? UNSUPPORTED_MESSAGE
+            : `Failed to load runtime: ${message}`,
+        );
       },
     );
     return unsubscribe;
   }, []);
 
   const onLaunch = async () => {
-    if (!isDemoSupported()) {
+    if (!isLiveDemoSupported()) {
       setPhase('error');
-      setStatus('Service Workers are not available in this browser.');
+      setStatus(UNSUPPORTED_MESSAGE);
       return;
     }
     setPhase('loading');
@@ -120,7 +83,7 @@ export function WasmDemoLauncher() {
           </p>
         </div>
 
-        <BrowserChrome>
+        <DemoBrowserChrome>
           {phase === 'ready' ? (
             <iframe
               title="FastSchema dashboard"
@@ -216,7 +179,7 @@ export function WasmDemoLauncher() {
               </div>
             </div>
           )}
-        </BrowserChrome>
+        </DemoBrowserChrome>
 
         {phase === 'ready' && (
           <div
