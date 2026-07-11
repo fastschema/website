@@ -38,7 +38,7 @@ export function HomeHowItWorks() {
   return (
     <section style={{ padding: '20px 28px 90px' }}>
       <div
-        className="fs-container"
+        className="fs-container fs-pad-card"
         style={{
           border: '1px solid var(--border)',
           borderRadius: 20,

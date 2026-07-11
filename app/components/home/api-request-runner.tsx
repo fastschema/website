@@ -90,7 +90,7 @@ export function ApiRequestRunner({
           aria-label="Request path"
           style={{
             flex: 1,
-            minWidth: 200,
+            minWidth: 140,
             fontFamily: 'var(--font-mono)',
             fontSize: 13,
             color: 'var(--fg)',

@@ -54,7 +54,7 @@ export function ApiPlayground() {
     setRequest((current) => ({ ...current, ...next }));
 
   return (
-    <section style={{ padding: '20px 28px 90px' }}>
+    <section className="fs-api-section" style={{ padding: '20px 28px 90px' }}>
       <div className="fs-container">
         <div style={{ maxWidth: 620, margin: '0 auto 28px', textAlign: 'center' }}>
           <div className="fs-eyebrow" style={{ marginBottom: 14 }}>

@@ -26,6 +26,7 @@ export function HomeHero() {
 
   return (
     <section
+      className="fs-hero"
       style={{ position: 'relative', padding: '96px 28px 40px', textAlign: 'center' }}
     >
       <div
@@ -143,7 +144,7 @@ export function HomeHero() {
         </div>
         <button type="button" onClick={copyDocker} className="fs-code-chip">
           <span style={{ color: 'var(--acc-text)' }}>$</span>
-          <span>{DOCKER_CMD}</span>
+          <span className="fs-chip-cmd">{DOCKER_CMD}</span>
           <span
             style={{
               display: 'inline-flex',

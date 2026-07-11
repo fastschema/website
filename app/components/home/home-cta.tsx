@@ -19,7 +19,7 @@ export function HomeCta() {
   return (
     <section style={{ padding: '0 28px 100px' }}>
       <div
-        className="fs-container"
+        className="fs-container fs-pad-card"
         style={{
           position: 'relative',
           border: '1px solid var(--border)',

@@ -1,6 +1,7 @@
 // A faux browser-window frame that wraps the live-demo slot: a title bar with
 // three traffic-light dots and a mock address, over the launch card or the dash
-// iframe.
+// iframe. On phones the title bar stacks its actions below the address so they
+// never crowd the mock URL.
 
 import { useEffect, useState } from 'react';
 
@@ -22,13 +23,16 @@ function useDemoAddress() {
 export function DemoBrowserChrome({
   children,
   actions,
+  className,
 }: {
   children: React.ReactNode;
   actions?: React.ReactNode;
+  className?: string;
 }) {
   const address = useDemoAddress();
   return (
     <div
+      className={`fs-demo-chrome${className ? ` ${className}` : ''}`}
       style={{
         border: '1px solid var(--w10)',
         borderRadius: 14,
@@ -37,43 +41,16 @@ export function DemoBrowserChrome({
         boxShadow: '0 30px 80px -30px rgba(0,0,0,.7)',
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          padding: '11px 16px',
-          borderBottom: '1px solid var(--w07)',
-        }}
-      >
-        <span style={{ display: 'flex', gap: 6 }} aria-hidden="true">
-          <i style={dot('#f87171')} />
-          <i style={dot('#fbbf24')} />
-          <i style={dot('#34d399')} />
-        </span>
-        <span
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 12.5,
-            color: 'var(--dim)',
-            marginLeft: 4,
-          }}
-        >
-          {address}
-        </span>
-        {actions && (
-          <span
-            style={{
-              marginLeft: 'auto',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 12,
-              flexWrap: 'wrap',
-            }}
-          >
-            {actions}
+      <div className="fs-chrome-bar">
+        <div className="fs-chrome-bar-row">
+          <span style={{ display: 'flex', gap: 6 }} aria-hidden="true">
+            <i style={dot('#f87171')} />
+            <i style={dot('#fbbf24')} />
+            <i style={dot('#34d399')} />
           </span>
-        )}
+          <span className="fs-chrome-address">{address}</span>
+        </div>
+        {actions && <div className="fs-chrome-actions">{actions}</div>}
       </div>
       {children}
     </div>

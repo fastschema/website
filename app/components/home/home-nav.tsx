@@ -15,6 +15,7 @@ function GithubMark() {
 export function HomeNav() {
   return (
     <nav
+      className="fs-nav"
       style={{
         position: 'sticky',
         top: 0,
@@ -22,7 +23,6 @@ export function HomeNav() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '0 28px',
         height: 64,
         borderBottom: '1px solid var(--border-soft)',
         background: 'var(--nav-bg)',
@@ -50,7 +50,7 @@ export function HomeNav() {
         </Link>
         <div
           style={{ display: 'flex', alignItems: 'center', gap: 26, fontSize: 14 }}
-          className="max-sm:hidden"
+          className="fs-nav-links"
         >
           <a href="#features" className="fs-navlink" style={{ textDecoration: 'none' }}>
             Features
@@ -73,7 +73,7 @@ export function HomeNav() {
           href={GITHUB_URL}
           target="_blank"
           rel="noreferrer"
-          className="fs-navlink"
+          className="fs-navlink fs-nav-ghstars"
           style={{
             display: 'flex',
             alignItems: 'center',
