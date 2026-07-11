@@ -245,6 +245,15 @@
   gap: 40px;
 }
 
+.fs-api-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+}
+
+.fs-api-endpoints {
+  border-right: 1px solid var(--border);
+}
+
 @media (max-width: 900px) {
   .fs-feature-grid,
   .fs-steps-grid {
@@ -257,6 +266,13 @@
   .fs-footer-grid {
     grid-template-columns: 1fr 1fr;
     gap: 28px;
+  }
+  .fs-api-grid {
+    grid-template-columns: 1fr;
+  }
+  .fs-api-endpoints {
+    border-right: none;
+    border-bottom: 1px solid var(--border);
   }
 }
 

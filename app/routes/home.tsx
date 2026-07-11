@@ -1,7 +1,9 @@
 import type { Route } from './+types/home';
 import { HomeNav } from '@/components/home/home-nav';
 import { HomeHero } from '@/components/home/home-hero';
+import { DemoProvider } from '@/components/home/demo-provider';
 import { WasmDemoLauncher } from '@/components/home/wasm-demo-launcher';
+import { ApiPlayground } from '@/components/home/api-playground';
 import { HomeFeatures } from '@/components/home/home-features';
 import { HomeHowItWorks } from '@/components/home/home-how-it-works';
 import { HomeCodeShowcase } from '@/components/home/home-code-showcase';
@@ -26,7 +28,10 @@ export default function Home() {
       <HomeNav />
       <main>
         <HomeHero />
-        <WasmDemoLauncher />
+        <DemoProvider>
+          <WasmDemoLauncher />
+          <ApiPlayground />
+        </DemoProvider>
         <HomeFeatures />
         <HomeHowItWorks />
         <HomeCodeShowcase />

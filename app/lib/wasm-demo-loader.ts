@@ -122,6 +122,27 @@ async function autoLoginDemo(): Promise<void> {
   throw new Error('backend did not become ready in time');
 }
 
+// Read the seeded admin JWT that autoLoginDemo stored in the `token` cookie.
+export function getDemoToken(): string {
+  if (typeof document === 'undefined') return '';
+  const match = document.cookie.match(/(?:^|;\s*)token=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+// Call the in-browser backend for the API playground. Hard-guards to same-origin
+// /api/* so the runner can never be pointed at an external host or a non-API
+// path, and reuses the demo's Bearer auth (the same token the dash forwards).
+export function demoApiFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const clean = path.trim();
+  if (!clean.startsWith('/api/') || clean.includes('://') || clean.startsWith('//')) {
+    return Promise.reject(new Error('Only same-origin /api/ paths are allowed.'));
+  }
+  const token = getDemoToken();
+  const headers = new Headers(init.headers);
+  if (token) headers.set('authorization', `Bearer ${token}`);
+  return fetch(clean, { ...init, headers, cache: 'no-store' });
+}
+
 function tellWorker(message: unknown): Promise<void> {
   return new Promise((resolve) => {
     const sw = navigator.serviceWorker.controller;

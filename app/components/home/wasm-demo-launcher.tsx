@@ -1,74 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import {
-  isLiveDemoSupported,
-  launchDemo,
-  resetDemo,
-  subscribeDemoProgress,
-} from '@/lib/wasm-demo-loader';
 import { DemoBrowserChrome } from './demo-browser-chrome';
-
-const UNSUPPORTED_MESSAGE =
-  'Your browser does not support the live demo. Please use a recent version of Chrome, Firefox, Edge or Safari.';
-
-type Phase = 'idle' | 'loading' | 'ready' | 'error';
+import { useDemo } from './demo-provider';
 
 export function WasmDemoLauncher() {
-  const [phase, setPhase] = useState<Phase>('idle');
-  const [percent, setPercent] = useState(0);
-  const [status, setStatus] = useState('');
-  const downloadDone = useRef(false);
-
-  useEffect(() => {
-    const unsubscribe = subscribeDemoProgress(
-      ({ ratio, loaded, total }) => {
-        if (total > 0) {
-          setPercent(Math.round(ratio * 90));
-          setStatus(`Downloading runtime ${Math.round(ratio * 100)}%`);
-          if (ratio >= 1 && !downloadDone.current) {
-            downloadDone.current = true;
-            setStatus('Starting FastSchema');
-          }
-        } else {
-          setStatus(`Downloading runtime ${(loaded / 1048576).toFixed(1)} MB`);
-        }
-      },
-      (message) => {
-        setPhase('error');
-        setStatus(
-          message === 'unsupported-browser'
-            ? UNSUPPORTED_MESSAGE
-            : `Failed to load runtime: ${message}`,
-        );
-      },
-    );
-    return unsubscribe;
-  }, []);
-
-  const onLaunch = async () => {
-    if (!isLiveDemoSupported()) {
-      setPhase('error');
-      setStatus(UNSUPPORTED_MESSAGE);
-      return;
-    }
-    setPhase('loading');
-    setStatus('Booting FastSchema');
-    downloadDone.current = false;
-    // Start the dash with its sidebar collapsed so the schema editor gets the
-    // space. Same-origin, so the iframe reads this before it mounts; the visitor
-    // can still expand it with the sidebar trigger.
-    document.cookie = 'sidebar_state=false; path=/';
-    try {
-      await launchDemo();
-      setPercent(100);
-      setPhase('ready');
-      setStatus('Running locally. Data persists across reloads.');
-    } catch (error) {
-      setPhase('error');
-      setStatus(
-        `Failed to start: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
-  };
+  const { phase, percent, status, launch, reset } = useDemo();
 
   return (
     <section id="demo" style={{ padding: '48px 28px 24px' }}>
@@ -131,7 +65,7 @@ export function WasmDemoLauncher() {
                 <button
                   type="button"
                   className="fs-btn-primary"
-                  onClick={onLaunch}
+                  onClick={launch}
                   disabled={phase === 'loading'}
                   style={{ opacity: phase === 'loading' ? 0.6 : 1 }}
                 >
@@ -199,7 +133,7 @@ export function WasmDemoLauncher() {
             <span style={{ fontSize: 13, color: 'var(--dim)' }}>
               {status} Your data stays in this browser only.
             </span>
-            <button type="button" className="fs-btn-secondary" onClick={resetDemo}>
+            <button type="button" className="fs-btn-secondary" onClick={reset}>
               Reset database
             </button>
           </div>
