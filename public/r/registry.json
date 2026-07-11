@@ -14,11 +14,19 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fscommon/brand-logo.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fscommon/button-copy.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/button-tooltip.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fscommon/delete-confirm-dialog.tsx",
           "type": "registry:ui"
         },
         {
@@ -50,6 +58,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fscommon/sanitize-svg.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "src/fscommon/schema-view.tsx",
           "type": "registry:ui"
         },
@@ -77,6 +89,7 @@
       ],
       "registryDependencies": [
         "alert",
+        "alert-dialog",
         "button",
         "dialog",
         "field",
@@ -516,16 +529,33 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fslayout/page-header-meta.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fslayout/page-header.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fslayout/sidebar.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/store.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/fslayout/theme-toggle.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fslayout/use-condensed-header.ts",
+          "type": "registry:hook"
         }
       ],
       "dependencies": [
         "lucide-react",
+        "next-themes",
         "zustand"
       ],
       "registryDependencies": [
@@ -533,7 +563,6 @@
         "avatar",
         "badge",
         "breadcrumb",
-        "button",
         "collapsible",
         "dropdown-menu",
         "separator",
@@ -546,6 +575,10 @@
       "title": "FS Media",
       "description": "Media library and file management",
       "files": [
+        {
+          "path": "src/fsmedia/add-url-dialog.tsx",
+          "type": "registry:ui"
+        },
         {
           "path": "src/fsmedia/file-details.tsx",
           "type": "registry:ui"
@@ -607,7 +640,9 @@
       "registryDependencies": [
         "@fastschema/fscommon",
         "button",
+        "dialog",
         "input",
+        "label",
         "scroll-area",
         "select",
         "separator",
@@ -622,6 +657,14 @@
       "title": "FS Page Content Form",
       "description": "Content form with field renderers",
       "files": [
+        {
+          "path": "src/fspage-content-form/content-delete-action.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-form/content-form-actions.tsx",
+          "type": "registry:ui"
+        },
         {
           "path": "src/fspage-content-form/context.tsx",
           "type": "registry:ui"
@@ -715,7 +758,19 @@
           "type": "registry:lib"
         },
         {
+          "path": "src/fspage-content-form/use-content-form-dirty.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "src/fspage-content-form/use-content-form-handle.ts",
+          "type": "registry:hook"
+        },
+        {
           "path": "src/fspage-content-form/use-create-content-form.tsx",
+          "type": "registry:hook"
+        },
+        {
+          "path": "src/fspage-content-form/use-publish-form-actions.ts",
           "type": "registry:hook"
         },
         {
@@ -726,15 +781,18 @@
       "dependencies": [
         "@tanstack/react-form",
         "date-fns",
+        "dequal",
         "lucide-react",
         "react-color",
         "sonner",
-        "zod"
+        "zod",
+        "zustand"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
         "@fastschema/fseditor",
         "@fastschema/fsform",
+        "@fastschema/fslayout",
         "@fastschema/fsmedia",
         "@fastschema/fspage-content-list",
         "badge",
@@ -747,6 +805,7 @@
         "label",
         "popover",
         "select",
+        "separator",
         "switch",
         "textarea"
       ]
@@ -774,6 +833,10 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fspage-content-list/relation-badges.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-content-list/relation-picker-list.tsx",
           "type": "registry:ui"
         },
@@ -782,22 +845,43 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fspage-content-list/row-actions.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-list/use-content-delete.ts",
+          "type": "registry:hook"
+        },
+        {
+          "path": "src/fspage-content-list/use-content-list-meta.tsx",
+          "type": "registry:hook"
+        },
+        {
           "path": "src/fspage-content-list/utils.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-content-list/uuid-cell.tsx",
+          "type": "registry:ui"
         }
       ],
       "dependencies": [
         "@tanstack/react-table",
         "lucide-react",
-        "sonner"
+        "sonner",
+        "zustand"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
         "@fastschema/fsfilter",
+        "@fastschema/fslayout",
         "@fastschema/fstable",
         "badge",
         "button",
-        "checkbox"
+        "checkbox",
+        "dropdown-menu",
+        "popover",
+        "skeleton"
       ]
     },
     {
@@ -807,12 +891,40 @@
       "description": "Login page components",
       "files": [
         {
+          "path": "src/fspage-login/cli-login-client.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-login/login-local-form.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-login/login-otp-form.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-login/login-otp-request-form.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-login/login-otp-verify-form.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-login/login-social-buttons.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-login/login.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-login/schema.ts",
           "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-login/use-auth-methods.ts",
+          "type": "registry:hook"
         }
       ],
       "dependencies": [
@@ -821,6 +933,7 @@
       "registryDependencies": [
         "@fastschema/fscommon",
         "@fastschema/fsform",
+        "button",
         "card",
         "field",
         "input"
@@ -973,6 +1086,26 @@
       "description": "Schema editor components",
       "files": [
         {
+          "path": "src/fspage-schema-edit/builder/fields/field-row.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/builder/fields/field-types-palette.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/builder/fields/fields-list.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/builder/fields/hooks.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/builder/fields/index.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-schema-edit/builder/form/dnd.tsx",
           "type": "registry:ui"
         },
@@ -1001,10 +1134,6 @@
           "type": "registry:ui"
         },
         {
-          "path": "src/fspage-schema-edit/builder/list/field-settings.tsx",
-          "type": "registry:ui"
-        },
-        {
           "path": "src/fspage-schema-edit/builder/list/hooks.tsx",
           "type": "registry:ui"
         },
@@ -1014,6 +1143,10 @@
         },
         {
           "path": "src/fspage-schema-edit/builder/list/selected-field.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/coming-soon-panel.tsx",
           "type": "registry:ui"
         },
         {
@@ -1085,7 +1218,19 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fspage-schema-edit/field-type-groups.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-schema-edit/header-bar.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-schema-edit/header.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/icon-chip.tsx",
           "type": "registry:ui"
         },
         {
@@ -1093,8 +1238,16 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fspage-schema-edit/inline-field-editor.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-schema-edit/page.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/pick-label-field.ts",
+          "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-edit/settings.tsx",
@@ -1138,12 +1291,12 @@
         "input",
         "input-group",
         "item",
-        "label",
         "popover",
         "radio-group",
         "select",
         "separator",
         "switch",
+        "tabs",
         "tooltip"
       ]
     },
@@ -1193,7 +1346,6 @@
       "registryDependencies": [
         "@fastschema/fspage-content-form",
         "avatar",
-        "button",
         "card",
         "field",
         "input",
@@ -1211,10 +1363,6 @@
           "type": "registry:ui"
         },
         {
-          "path": "src/fstable/column-toggle.tsx",
-          "type": "registry:ui"
-        },
-        {
           "path": "src/fstable/common.tsx",
           "type": "registry:ui"
         },
@@ -1224,6 +1372,22 @@
         },
         {
           "path": "src/fstable/pagination.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fstable/table-empty-state.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fstable/table-selection-bar.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fstable/table-skeleton.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fstable/timestamp-cell.tsx",
           "type": "registry:ui"
         },
         {
@@ -1248,7 +1412,8 @@
         "button",
         "dropdown-menu",
         "input",
-        "select"
+        "select",
+        "skeleton"
       ]
     }
   ]
