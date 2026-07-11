@@ -87,7 +87,7 @@ export function WasmDemoLauncher() {
           {phase === 'ready' ? (
             <iframe
               title="FastSchema dashboard"
-              src="/dash/"
+              src="/dash/schemas/edit?schema=blog"
               style={{ width: '100%', height: 660, border: 0, background: '#fff' }}
             />
           ) : (
