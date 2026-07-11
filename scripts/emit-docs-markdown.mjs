@@ -86,4 +86,28 @@ const index = [
 ];
 await writeFile(path.join(OUT_DIR, 'llms.txt'), index.join('\n'));
 
-console.log(`emit-docs-markdown: ${pages.length} pages + llms.txt`);
+// Sitemap + robots.txt for crawlers. The catch-all docs route would otherwise
+// answer /robots.txt and /sitemap.xml with the SPA shell (HTTP 200 HTML), which
+// search engines reject; real static files are served first by the host.
+const sitemapUrls = ['/', ...pages.map((p) => p.url)];
+const sitemap = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...sitemapUrls.map((u) => `  <url><loc>${SITE}${u}</loc></url>`),
+  '</urlset>',
+  '',
+].join('\n');
+await writeFile(path.join(OUT_DIR, 'sitemap.xml'), sitemap);
+
+const robots = [
+  'User-agent: *',
+  'Allow: /',
+  '',
+  `Sitemap: ${SITE}/sitemap.xml`,
+  '',
+].join('\n');
+await writeFile(path.join(OUT_DIR, 'robots.txt'), robots);
+
+console.log(
+  `emit-docs-markdown: ${pages.length} pages + llms.txt + sitemap.xml + robots.txt`,
+);
