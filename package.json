@@ -1,15 +1,37 @@
 {
-  "name": "website",
+  "name": "fastschema-docs",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.2",
   "scripts": {
-    "dev": "vitepress dev --port 3001",
-    "build": "vitepress build",
-    "preview": "vitepress preview"
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "check-types": "react-router typegen && fumadocs-mdx && tsc --noEmit",
+    "postinstall": "fumadocs-mdx"
+  },
+  "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.2.5",
+    "@fontsource-variable/manrope": "^5.2.5",
+    "@fontsource-variable/sora": "^5.2.5",
+    "cnfast": "^0.0.8",
+    "fumadocs-core": "16.11.2",
+    "fumadocs-mdx": "15.1.0",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.11.2",
+    "isbot": "^5.2.0",
+    "lucide-react": "^1.23.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "react-router": "^8.2.0"
   },
   "devDependencies": {
-    "mermaid": "^10.9.1",
-    "vitepress": "^1.2.2",
-    "vitepress-plugin-mermaid": "^2.0.16",
-    "vitepress-plugin-tabs": "^0.5.0"
-  },
-  "packageManager": "yarn@1.22.19+sha1.4ba7fc5c6e704fce2066ecbfb0b0d8976fe62447"
+    "@react-router/dev": "^8.2.0",
+    "@tailwindcss/vite": "^4.3.2",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.1.1",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "tailwindcss": "^4.3.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.1.4"
+  }
 }

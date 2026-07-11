@@ -1,0 +1,13 @@
+{
+  "pages": [
+    "---Introduction---",
+    "index",
+    "getting-started",
+    "---Release and Migration---",
+    "release-notes",
+    "backend",
+    "plugins",
+    "framework",
+    "sdk"
+  ]
+}
