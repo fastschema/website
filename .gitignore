@@ -13,3 +13,8 @@ build
 .pnp.*
 .DS_Store
 *.log
+
+# WASM demo blob is injected at deploy time, not tracked in git (11.7 MiB).
+# The small shell scripts (sw.js, wasm_exec.js, memfs-*.js) are committed.
+public/fs.wasm.gz
+public/fs.wasm

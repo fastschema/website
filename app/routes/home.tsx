@@ -1,36 +1,38 @@
 import type { Route } from './+types/home';
-import { HomeLayout } from 'fumadocs-ui/layouts/home';
-import { Link } from 'react-router';
-import { baseOptions } from '@/lib/layout.shared';
+import { HomeNav } from '@/components/home/home-nav';
+import { HomeHero } from '@/components/home/home-hero';
+import { WasmDemoLauncher } from '@/components/home/wasm-demo-launcher';
+import { HomeFeatures } from '@/components/home/home-features';
+import { HomeHowItWorks } from '@/components/home/home-how-it-works';
+import { HomeCodeShowcase } from '@/components/home/home-code-showcase';
+import { HomeCta } from '@/components/home/home-cta';
+import { HomeFooter } from '@/components/home/home-footer';
+import '@/components/home/home.css';
 
 export function meta({}: Route.MetaArgs) {
   return [
-    { title: 'FastSchema' },
+    { title: 'FastSchema - Backend as a Service, defined in a schema' },
     {
       name: 'description',
-      content: 'All-in-One Backend as a Service with Headless CMS Power',
+      content:
+        'Open-source Backend as a Service and Headless CMS. Model your content and FastSchema generates the database, REST APIs, OpenAPI docs and an admin dashboard instantly.',
     },
   ];
 }
 
 export default function Home() {
   return (
-    <HomeLayout {...baseOptions()}>
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center">
-        <h1 className="max-w-2xl font-display text-4xl font-bold tracking-tight sm:text-5xl">
-          Your entire backend, from a single schema.
-        </h1>
-        <p className="max-w-xl text-fd-muted-foreground">
-          All-in-One Backend as a Service with Headless CMS power. One binary,
-          a complete backend.
-        </p>
-        <Link
-          className="rounded-[10px] bg-fd-primary px-5 py-3 text-sm font-semibold text-fd-primary-foreground shadow-[0_0_28px_color-mix(in_oklab,var(--color-fd-primary),transparent_68%)]"
-          to="/docs"
-        >
-          Read the docs
-        </Link>
-      </div>
-    </HomeLayout>
+    <div className="fs-home">
+      <HomeNav />
+      <main>
+        <HomeHero />
+        <WasmDemoLauncher />
+        <HomeFeatures />
+        <HomeHowItWorks />
+        <HomeCodeShowcase />
+        <HomeCta />
+      </main>
+      <HomeFooter />
+    </div>
   );
 }
