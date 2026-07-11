@@ -75,6 +75,11 @@ export function HomeCodeShowcase() {
             background: 'var(--surface)',
             overflow: 'hidden',
             boxShadow: '0 30px 80px -30px rgba(0,0,0,.7)',
+            // Fixed height so switching tabs (whose content differs in length)
+            // never resizes the card and makes the page jump.
+            height: 520,
+            display: 'flex',
+            flexDirection: 'column',
           }}
         >
           <div
@@ -143,7 +148,7 @@ export function HomeCodeShowcase() {
             </div>
           )}
 
-          <div style={{ padding: 22, overflow: 'auto', maxHeight: 420 }}>
+          <div style={{ padding: 22, overflow: 'auto', flex: 1, minHeight: 0 }}>
             <pre
               style={{
                 margin: 0,

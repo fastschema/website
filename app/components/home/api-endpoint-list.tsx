@@ -5,6 +5,9 @@ import { EndpointRows } from './api-endpoint-rows';
 
 type Schema = { name: string; is_system_schema?: boolean };
 
+// Built-in schemas hidden from the playground even if the flag is absent.
+const SYSTEM_NAMES = new Set(['user', 'role', 'permission', 'file', 'session']);
+
 export function ApiEndpointList({
   live,
   onPick,
@@ -22,7 +25,11 @@ export function ApiEndpointList({
     try {
       const res = await demoApiFetch('/api/schema');
       const json = await res.json();
-      const list: Schema[] = (json && json.data) || [];
+      // Only content schemas: the playground showcases the API generated from
+      // schemas the visitor models, not the built-in user/role/permission ones.
+      const list: Schema[] = ((json && json.data) || []).filter(
+        (s: Schema) => !s.is_system_schema && !SYSTEM_NAMES.has(s.name),
+      );
       // Blog first (the seeded showcase schema), then the rest by name.
       list.sort((a, b) => {
         if (a.name === 'blog') return -1;
@@ -113,9 +120,6 @@ export function ApiEndpointList({
               >
                 {schema.name}
               </span>
-              {schema.is_system_schema && (
-                <span style={{ fontSize: 10.5, color: 'var(--dim)' }}>system</span>
-              )}
             </div>
             <EndpointRows name={schema.name} onPick={onPick} />
           </div>

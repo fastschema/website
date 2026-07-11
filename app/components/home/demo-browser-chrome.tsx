@@ -19,7 +19,13 @@ function useDemoAddress() {
   return `${host}/dash`;
 }
 
-export function DemoBrowserChrome({ children }: { children: React.ReactNode }) {
+export function DemoBrowserChrome({
+  children,
+  actions,
+}: {
+  children: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
   const address = useDemoAddress();
   return (
     <div
@@ -55,6 +61,19 @@ export function DemoBrowserChrome({ children }: { children: React.ReactNode }) {
         >
           {address}
         </span>
+        {actions && (
+          <span
+            style={{
+              marginLeft: 'auto',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 12,
+              flexWrap: 'wrap',
+            }}
+          >
+            {actions}
+          </span>
+        )}
       </div>
       {children}
     </div>

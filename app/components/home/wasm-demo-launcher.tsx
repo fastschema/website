@@ -7,7 +7,7 @@ export function WasmDemoLauncher() {
   return (
     <section id="demo" style={{ padding: '48px 28px 24px' }}>
       <div className="fs-container">
-        <div style={{ maxWidth: 600, marginBottom: 28 }}>
+        <div style={{ maxWidth: 600, margin: '0 auto 28px', textAlign: 'center' }}>
           <div className="fs-eyebrow" style={{ marginBottom: 14 }}>
             Live demo - the real dashboard
           </div>
@@ -21,7 +21,25 @@ export function WasmDemoLauncher() {
           </p>
         </div>
 
-        <DemoBrowserChrome>
+        <DemoBrowserChrome
+          actions={
+            phase === 'ready' ? (
+              <>
+                <span style={{ fontSize: 12, color: 'var(--dim)' }}>
+                  Runs locally. Data stays in your browser.
+                </span>
+                <button
+                  type="button"
+                  className="fs-btn-secondary"
+                  onClick={reset}
+                  style={{ padding: '4px 12px', fontSize: 12 }}
+                >
+                  Reset database
+                </button>
+              </>
+            ) : undefined
+          }
+        >
           {phase === 'ready' ? (
             <iframe
               title="FastSchema dashboard"
@@ -118,26 +136,6 @@ export function WasmDemoLauncher() {
             </div>
           )}
         </DemoBrowserChrome>
-
-        {phase === 'ready' && (
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 12,
-              marginTop: 16,
-            }}
-          >
-            <span style={{ fontSize: 13, color: 'var(--dim)' }}>
-              {status} Your data stays in this browser only.
-            </span>
-            <button type="button" className="fs-btn-secondary" onClick={reset}>
-              Reset database
-            </button>
-          </div>
-        )}
       </div>
     </section>
   );

@@ -28,9 +28,9 @@ export function sampleBodyFor(name: string): string {
   return '{\n  \n}';
 }
 
-// The five REST endpoints FastSchema generates for every content schema. DELETE
-// is shown to prove the surface but is not click-to-load (kept out of the quick
-// examples); GET/POST/PUT load into the runner.
+// The five REST endpoints FastSchema generates for every content schema. All of
+// them load into the runner; the demo data lives only in this browser, so even
+// DELETE is safe to try.
 function endpointsFor(name: string): {
   method: HttpMethod;
   path: string;
@@ -42,7 +42,7 @@ function endpointsFor(name: string): {
     { method: 'GET', path: `${base}/1`, loadable: true },
     { method: 'POST', path: base, loadable: true },
     { method: 'PUT', path: `${base}/1`, loadable: true },
-    { method: 'DELETE', path: `${base}/1`, loadable: false },
+    { method: 'DELETE', path: `${base}/1`, loadable: true },
   ];
 }
 
