@@ -11,6 +11,7 @@ import type { Route } from './+types/root';
 import './lib/fonts';
 import './global.css';
 import NotFound from './routes/not-found';
+import { DeferredSearchDialog } from './components/deferred-search-dialog';
 // Inter's latin subset paints the largest-contentful element (the hero
 // headline), so preload it (Vite hashes the URL to match the @font-face src) to
 // land the web font with the first render. That kept the homepage's sole
@@ -43,7 +44,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <body className="flex flex-col min-h-screen">
         <RootProvider
           theme={{ defaultTheme: 'dark' }}
-          search={{ options: { type: 'static', api: '/search-index' } }}
+          search={{
+            options: { type: 'static', api: '/search-index' },
+            SearchDialog: DeferredSearchDialog,
+          }}
         >
           {children}
         </RootProvider>
