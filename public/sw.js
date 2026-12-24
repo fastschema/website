@@ -10,7 +10,7 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener('message', (e) => {
   // The launcher sends this once the visitor clicks Launch. Booting is gated on
-  // it so a returning visitor who only reads the docs never downloads the ~12
+  // it so a returning visitor who only reads the docs never downloads the ~15
   // MiB module or starts the Go backend in the background.
   if (e.data && e.data.type === 'boot') {
     startBoot();
@@ -88,9 +88,9 @@ function broadcast(message) {
 }
 
 // Fetch the wasm module with true byte-level progress. The pre-compressed
-// fs.wasm.gz (about 11.7 MiB) is gunzipped in the browser with the native
+// fs.wasm.gz (about 15 MiB) is gunzipped in the browser with the native
 // DecompressionStream, so any static host can serve a single small opaque file
-// and we do not depend on host gzip for a 51 MiB module. Only the compressed
+// and we do not depend on host gzip for a 70 MiB module. Only the compressed
 // blob ships, so a browser without DecompressionStream cannot run the demo: it
 // gets a clear 'unsupported-browser' error rather than a failed raw fetch.
 async function fetchWasmResponse() {

@@ -195,6 +195,8 @@ type RegistrationPolicy struct {
 
 The optional `registration` policy validates self-service signups for both local and OAuth providers. It can also be configured with the `AUTH_REG_ALLOWED_DOMAINS`, `AUTH_REG_BLOCKED_DOMAINS`, and `AUTH_REG_RESERVED_USERNAMES` environment variables. See [Registration Policy](/docs/backend/authentication#registration-policy) for details.
 
+The emails to activate an account and to recover a password lead to the pages `/activate` and `/reset-password` of the dashboard, below `APP_DASH_URL`. If your app has its own pages, set `activation_url` and `recovery_url` of the `local` provider. The page gets the token in the query parameter `token`.
+
 The `local` provider also accepts an `email_change_url` key, used as the base for the confirmation link sent when a user changes their email address (defaults to `<base_url>/auth/local/email/confirm`). See [Change Email](/docs/backend/authentication#change-email).
 
 For example, to enable the `github` and `google` providers:
