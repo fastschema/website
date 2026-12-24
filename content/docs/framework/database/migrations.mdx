@@ -5,7 +5,7 @@ description: "FastSchema Database is built on top of the ent framework, which pr
 
 `FastSchema` Database is built on top of the `ent` framework, which provides a powerful and flexible way to check for changes in the schema and apply them to the database.
 
-Whenever you make changes to the schema, the changes will be detected and saved int the `MigrationDir` directory. The changes will also be applied to the database automatically.
+Whenever you make changes to the schema, the changes will be detected and saved in the `MigrationDir` directory. The changes will also be applied to the database automatically.
 
 By default, the `MigrationDir` directory is set to `./data/migrations`. You can change this directory by changing the application configuration.
 
@@ -24,3 +24,32 @@ config := &db.Config{
 
 client, _ := entdbadapter.NewClient(config, sb)
 ```
+
+## Manual migrations
+
+Set `DB_MIGRATION_MODE=manual` to review the changes before they are applied. The app then does not change the tables when it starts.
+
+```bash
+# Write the changes that the schemas need to data/migrations
+./fastschema migration generate --name add_posts
+
+# Show which migrations are applied
+./fastschema migration status
+
+# Apply all pending migrations, or only the next one
+./fastschema migration up
+./fastschema migration up --count 1
+
+# Undo the last migration
+./fastschema migration down
+```
+
+For changes that the schemas cannot describe, `./fastschema migration create --name fill_slugs` creates empty files for your own SQL.
+
+`./fastschema migration up --fake` only records the migrations as applied. Use it for a database that already has the changes.
+
+## Changes made by hand
+
+Migrations keep the indexes, foreign keys, checks and column types that you changed by hand, and log them. Set `DB_MIGRATION_DROP_UNMANAGED=true` to change the tables back to the schemas.
+
+Columns of removed fields are never dropped, so their data is not lost.

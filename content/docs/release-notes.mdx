@@ -3,6 +3,29 @@ title: "Release Notes"
 description: "For older releases, see GitHub Releases."
 ---
 
+## v0.16.0 - December 2026
+
+See the [Migration Guide: v0.15 to v0.16](/docs/migration-0.16) before you upgrade.
+
+- **Security:** fixes for the problems in the [security advisories](https://github.com/fastschema/fastschema/security/advisories).
+- **New dashboard:** saves only the fields that you changed, search and filters for relations, an account page to change the own password, and support for keyboards and screen readers. The download of the login page is less than half as large.
+- **Faster:** SQLite answers queries while other clients write, many-to-many relations are loaded with less work, and realtime events need less memory.
+- **Accounts:** `POST /api/auth/local/password/change`, `fastschema reset-admin-password --username <name>`, and `fastschema setup` can add another admin.
+- **Configuration:** `DB_SSLMODE`, `DB_SQLITE_JOURNAL_MODE`, `CORS_*`, `LOG_*`, `APP_WEBSOCKET_ORIGINS`, `APP_MAX_WEBSOCKET_CONNECTIONS` and the names with the prefix `FASTSCHEMA_`. See [Configuration](/docs/configuration).
+- **Content:** records can be sorted by `created_at` and `updated_at`.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.16.0)
+
+## v0.15.2 - December 2026
+
+The security fixes of v0.16.0 for apps that stay on v0.15.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.15.2)
+
+## v0.11 to v0.15
+
+See [GitHub Releases](https://github.com/fastschema/fastschema/releases).
+
 ## v0.10.0 — June 2024
 
 **Breaking Changes** — See [Migration Guide: v0.9.x → v0.10.0](/docs/migration-0.10) before upgrading.

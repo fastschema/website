@@ -8,7 +8,11 @@ The delete record API endpoint allows you to delete a record from a schema. To d
 **Example**
 
 ```http
-DELETE /api/content/post/1
+DELETE /api/content/post/550e8400-e29b-41d4-a716-446655440000
 ```
 
-The `DELETE` request deletes the record with the ID `1` from the `posts` schema.
+The `DELETE` request deletes the record with this ID from the `post` schema.
+
+Deleting a record of the schema `file` also deletes the content of the file.
+
+To let users delete only their own files, grant `api.file.delete` and use `DELETE /api/file` with a list of IDs.

@@ -101,7 +101,7 @@ _The setup token `{token}` is displayed in the terminal._
 
 <Callout type="warn">
 
-FastSchema requires Go 1.24 or later to build.
+FastSchema requires Go 1.26 or later to build.
 
 `make dev` command uses `air` to watch for changes and automatically rebuild the binary.
 
@@ -135,6 +135,18 @@ At the setup page, you will be asked to provide the following information:
 After you have filled in the required information, click the **Setup** button to complete the setup process.
 
 Congratulations! You have successfully installed FastSchema, you can now login and start creating your schemas and content.
+
+You can also create the admin account on the command line. Stop the server first:
+
+```bash
+./fastschema setup --username admin --email admin@example.com --password "a long password"
+```
+
+If you lose the password of the admin, set a new one. `--username` is only needed if there is more than one admin:
+
+```bash
+./fastschema reset-admin-password --username admin --password "a new password"
+```
 
 ## Configuration
 

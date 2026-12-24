@@ -140,6 +140,18 @@ blogs, err := mutation.
   )
 ```
 
+### Update with an SQL expression
+
+`$expr` sets a field to the result of an SQL expression. The database evaluates the text as it is, so never build it from the input of a user.
+
+```go
+_, err := db.Builder[*entity.Entity](app.DB(), "post").
+	Where(db.EQ("id", postID)).
+	Update(ctx, entity.New().Set("$expr", entity.New().Set("views", "views + 1")))
+```
+
+Requests cannot contain `$expr`.
+
 ## Delete
 
 ```go

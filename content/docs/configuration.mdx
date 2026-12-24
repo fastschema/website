@@ -50,31 +50,90 @@ APP_DASH_URL=https://myapp.ltd/dash
 
 ## Available variables
 
-| Name                        | Type        | Default                    |                                                          Description |
-| --------------------------- | :---------- | :------------------------- | -------------------------------------------------------------------: |
-| APP_KEY (\*)                | String      | -                          |                                                      Application key |
-| APP_PORT                    | Number      | 8000                       |                                                     Application port |
-| APP_BASE_URL                | String      | http://localhost:8000      |                                      The Base URL of the application |
-| APP_DASH_URL                | String      | http://localhost:8000/dash |                                  The Base URL of the admin dashboard |
-| APP_API_BASE_NAME           | String      | api                        |                                                    The API namespace |
-| APP_BRAND_NAME              | String      | APP_NAME                   |                    Dashboard brand name. See [Custom Branding](/docs/custom-branding). |
-| APP_BRAND_DESCRIPTION       | String      | -                          |                                       Dashboard brand tagline/description |
-| APP_BRAND_LOGO              | String      | -                          |               Dashboard brand logo (URL, data-URI, or inline SVG) |
-| APP_BRAND_FAVICON           | String      | -                          |                  Dashboard favicon (URL, data-URI, or inline SVG) |
-| DB_DRIVER                   | String      | sqlite                     |      Database driver. Available values:<br />`sqlite`, `mysql`, `pgx`. |
-| DB_NAME                     | String      | -                          |                                                        Database name |
-| DB_HOST                     | Number      | localhost                  |                                                        Database host |
-| DB_PORT                     | Number      | -                          |                                                        Database port |
-| DB_USER                     | String      | -                          |                                                        Database user |
-| DB_PASS                     | String      | -                          |                                                    Database password |
-| DB_DISABLE_FOREIGN_KEYS     | Boolean     | -                          |     Database disable foreign keys. Available values: `true`, `false` |
-| AUTH                        | JSON string | -                          |                                          Auth provider configuration |
-| STORAGE                     | JSON string | -                          |                                         Array of disk configurations |
-| MAIL                        | JSON string | -                          |                   Mail configuration that implements `fs.MailConfig` |
+### Application
 
-<Callout>
-(*) Required
-</Callout>
+| Name | Default | Description |
+| --- | --- | --- |
+| `APP_KEY` | - | Application key with 32 characters. Required, generated on the first start. |
+| `APP_NAME` | `FastSchema` | Name of the application, used in emails and as the default brand name. |
+| `APP_PORT` | `8000` | Port of the server. |
+| `APP_BASE_URL` | `http://localhost:8000` | Public URL of the application. |
+| `APP_DASH_URL` | `http://localhost:8000/dash` | Public URL of the dashboard. |
+| `APP_API_BASE_NAME` | `api` | First part of the path of the API. |
+| `APP_BRAND_NAME` | `APP_NAME` | Brand name of the dashboard. See [Custom Branding](/docs/custom-branding). |
+| `APP_BRAND_DESCRIPTION` | - | Tagline of the dashboard. |
+| `APP_BRAND_LOGO` | - | Logo: a URL, a data URI or inline SVG. |
+| `APP_BRAND_FAVICON` | - | Favicon: a URL, a data URI or inline SVG. |
+| `APP_TRUSTED_PROXIES` | - | Comma-separated IP addresses or CIDR ranges of your reverse proxies. The client IP is taken from `X-Forwarded-For` only if a request comes from one of them. |
+| `APP_SHUTDOWN_TIMEOUT` | `10` | Seconds to wait for running requests when the app stops. Keep it below the stop timeout of your container. |
+| `APP_WEBSOCKET_ORIGINS` | - | Comma-separated origins whose pages may open websockets with the cookie of a user. The host of the app, `APP_BASE_URL` and `APP_DASH_URL` are always allowed, `*` allows all. |
+| `APP_MAX_WEBSOCKET_CONNECTIONS` | `10000` | How many websockets can be open at once. `-1` for no limit. |
+| `MAX_REQUEST_BODY_SIZE` | `4194304` | Largest size of a request in bytes. This also limits uploads. |
+
+### Database
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `DB_DRIVER` | `sqlite` | `sqlite`, `mysql` or `pgx` (PostgreSQL). |
+| `DB_NAME` | - | Name of the database. For SQLite, the path of the file. |
+| `DB_HOST` | `localhost` | Host of the database server. |
+| `DB_PORT` | - | Port of the database server. |
+| `DB_USER` | - | User of the database. |
+| `DB_PASS` | - | Password of the database. |
+| `DB_SSLMODE` | `disable` | Encryption of the connection. See [Encrypted database connections](#encrypted-database-connections). |
+| `DB_SQLITE_JOURNAL_MODE` | `wal` | `wal`, `delete`, `truncate` or `persist`. See [SQLite](#sqlite). |
+| `DB_LOGGING` | `false` | Write all queries to the log. |
+| `DB_DISABLE_FOREIGN_KEYS` | `false` | Do not create foreign keys. |
+| `DB_USE_SOFT_DELETES` | `false` | Mark records as deleted instead of removing them. |
+| `DB_MIGRATION_MODE` | `auto` | `auto` or `manual`. See [Database Migrations](/docs/framework/database/migrations). |
+| `DB_MIGRATION_DROP_UNMANAGED` | `false` | Also undo changes of the tables that were made by hand. |
+| `DB_MAX_OPEN_CONNS` | `25` | Connections of this instance to the database server. A negative value means no limit. |
+| `DB_MAX_IDLE_CONNS` | all | Unused connections that stay open. |
+| `DB_CONN_MAX_IDLE_TIME` | `300` | Seconds after which an unused connection is closed. |
+| `DB_CONN_MAX_LIFETIME` | no limit | Seconds after which a connection is replaced. |
+
+### Accounts
+
+The variables for tokens, one-time passwords, registration and limits are listed in [Authentication](/docs/backend/authentication#environment-variables).
+
+### CORS
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `CORS_ALLOWED_ORIGINS` | all | Comma-separated origins whose pages may use the API, such as `https://app.example.com,https://*.example.org`. Only use the form with `*` if you control all subdomains. |
+| `CORS_ALLOW_CREDENTIALS` | `false` | Let these pages send the cookies of the user. It needs a list of origins. |
+| `CORS_ALLOWED_METHODS` | methods of the API | Comma-separated HTTP methods. |
+| `CORS_ALLOWED_HEADERS` | headers of the API | Comma-separated request headers. |
+| `CORS_MAX_AGE` | up to the browser | Seconds that a browser reuses the answer. |
+
+### Logs
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `LOG_LEVEL` | `debug` | `debug`, `info`, `warn` or `error`. |
+| `LOG_MAX_SIZE` | `100` | Size in MB after which a new log file is started. `-1` for no limit. |
+| `LOG_MAX_BACKUPS` | `10` | Old log files to keep. `-1` keeps all. |
+
+### Activity log
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `AUDIT_ENABLED` | `true` | Record who created, changed and deleted records. |
+| `AUDIT_RETENTION_DAYS` | `90` | Days after which entries are deleted. `0` keeps them forever. |
+| `AUDIT_SKIP_SCHEMAS` | `session,migration` | Comma-separated schemas that are not recorded. |
+| `AUDIT_REDACT_FIELDS` | - | Comma-separated parts of field names whose values are masked. It replaces the built-in list. |
+
+### JSON values
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `AUTH` | - | Accounts and providers. See [AUTH](#auth). |
+| `STORAGE` | - | Disks for files. See [STORAGE](#storage). |
+| `MAIL` | - | Mail servers. See [MAIL](#mail). |
+| `AUDIT` | - | The activity log as JSON. |
+| `ROLE_PERMISSION_SETTINGS` | - | Permissions of roles that replace those in the database. Export the current ones with `GET /api/role/export`. |
+
+Other programs use the short names as well. You can write `FASTSCHEMA_AUTH`, `FASTSCHEMA_STORAGE`, `FASTSCHEMA_MAIL` and `FASTSCHEMA_AUDIT` instead, which win if both are set. A path in a short name is ignored with a warning, because many Linux systems set `MAIL` to the path of the mailbox.
 
 ## APP_KEY
 
@@ -83,6 +142,33 @@ APP_DASH_URL=https://myapp.ltd/dash
 `APP_KEY` must be consistent across application deployments. If it is changed, all existing JWT tokens will be invalidated.
 
 For the first time you run FastSchema, the application will generate a random `APP_KEY` and store it in the `data/.env` file.
+
+## Encrypted database connections
+
+Set `DB_SSLMODE` if the database server is not on the same machine or in a private network:
+
+| Value | Meaning |
+| --- | --- |
+| `disable` | No encryption. This is the default. |
+| `allow`, `prefer` | Encryption if the server supports it, without checking the certificate. |
+| `require` | Encryption is required, the certificate is not checked. |
+| `verify-ca` | The certificate must be from a trusted authority. Only PostgreSQL. |
+| `verify-full` | In addition, the certificate must belong to the host. |
+
+If your system does not trust the authority of a PostgreSQL server, set `PGSSLROOTCERT` to the path of its certificate.
+
+```ini
+DB_DRIVER=pgx
+DB_HOST=db.example.com
+DB_SSLMODE=verify-full
+PGSSLROOTCERT=/etc/ssl/db-ca.pem
+```
+
+## SQLite
+
+With the journal mode `wal`, queries do not wait for writes. While the app runs, a part of the data is in a second file whose name ends with `-wal`, so a backup of a running app needs that file too.
+
+Use `DB_SQLITE_JOURNAL_MODE=delete` if the file is on a network file system. Also start the app once with this value before an older version of FastSchema opens the file.
 
 ## AUTH
 
@@ -225,6 +311,10 @@ type MailConfig struct {
   ]
 }
 ```
+
+Port 465 uses TLS from the start. Other ports switch to an encrypted connection if the server supports it. Without encryption, the password is only sent to `localhost`, unless the client has `"insecure": true`.
+
+The texts of the emails can be changed with `MAIL_ACTIVATION_SUBJECT`, `MAIL_ACTIVATION_BODY`, `MAIL_RECOVERY_SUBJECT` and `MAIL_RECOVERY_BODY`. They can contain `{{.AppName}}`, `{{.UserName}}`, `{{.ActionURL}}` and `{{.ActionLabel}}`.
 
 ## Minimum configuration
 

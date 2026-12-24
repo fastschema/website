@@ -18,7 +18,7 @@ To paginate the records, you can use the `limit` and `page` query parameters. Th
 **Example**
 
 ```http
-GET /api/content/?filter={"name":{"$like":"%aaa%"}}&limit=2&page=2
+GET /api/content/post?filter={"name":{"$like":"%aaa%"}}&limit=2&page=2
 ```
 
 <Accordions type="single">
@@ -55,6 +55,8 @@ GET /api/content/?filter={"name":{"$like":"%aaa%"}}&limit=2&page=2
 The default `limit` value is `10`, and the default `page` value is `1`. If you do not specify these parameters, the API will return the first 10 records.
 
 </Callout>
+
+A negative `limit` returns `400`.
 
 ## Count
 
@@ -118,9 +120,13 @@ GET /api/content/post/?select=id,name,categories.name
 
 `select` also supports selecting the relationship fields. You can use the dot notation to select the fields of the related resources. In the example above, we are selecting the `name` field of the `categories` relationship.
 
-<Callout type="error" title="Note">
+Relations of related records work too, for example `select=name,posts.title,posts.tags.name`.
 
-The selection of relationship fields does not support nested relationships.
+Media fields are relations to files, so they are only part of the answer if you select them.
+
+<Callout type="info" title="Permissions">
+
+Reading a related schema needs its `list` or `detail` permission. See [Access Control](/docs/backend/access-control#relations).
 
 </Callout>
 
@@ -132,6 +138,8 @@ The `sort` parameter accepts a string containing the field name and the sorting 
 
 - **Ascending**: `GET /api/content/post/?sort=name`
 - **Descending**: `GET /api/content/post/?sort=-name`
+
+You can also sort by `created_at` and `updated_at`. Records with the same value are sorted by their ID. An unknown field returns `400`.
 
 ## Filter
 
@@ -316,59 +324,16 @@ The `$or` operator combines multiple filter criteria using the `OR` operator.
 
 </Callout>
 
-## Known issues
+## Negative operators on relations
 
-When filtering `$neq` operation on a `m2m` relation field, the relation is not filtered properly.
+`$neq` and `$nin` on a relation return the records that have no matching related record. This includes records without any related record.
 
-**For example:**
-
-Assume that we have two schemas `post`, `tag` and the `post.tags` field is a `m2m` relation to the `tag.posts` field.
-
-We want to filter the posts that do not have the tag with a specific UUID.
+For example, this returns the posts that do not have the tag:
 
 ```http
-GET http://localhost:8000/api/content/post?select=id \
-
-&filter={"tags.id":{"$neq":"550e8400-e29b-41d4-a716-446655440010"}}
+GET /api/content/post?filter={"tags.id":{"$neq":"550e8400-e29b-41d4-a716-446655440010"}}
 ```
 
-The expected result should return the posts that:
+## Passwords
 
-- Have no tags.
-- Have tags other than the tag with `id: 10001`.
-
-The above request will perform the following SQL query, that is wrong:
-
-```sql
-SELECT * FROM `posts`
-WHERE `posts`.`id` IN (
-  SELECT `posts_tags`.`posts`
-  FROM `posts_tags`
-  JOIN `tags` AS `t1`
-  ON `posts_tags`.`tags` = `t1`.`id`
-  WHERE `id` <> 10001
-)
-ORDER BY `id` DESC
-```
-
-<Callout type="error" title="The problem">
-
-The above SQL query try to filter the `tags.id` from the join table `posts_tags`. This is incorrect because the join table is just storing the information for the posts that have the tags.
-
-So, the posts that do not have any tags will not be returned in the result.
-
-</Callout>
-
-The correct SQL query should be:
-
-```sql
-SELECT * FROM `posts`
-WHERE `posts`.`id` NOT IN (
-  SELECT `posts_tags`.`posts`
-  FROM `posts_tags`
-  JOIN `tags` AS `t1`
-  ON `posts_tags`.`tags` = `t1`.`id`
-  WHERE `id` = '550e8400-e29b-41d4-a716-446655440010'
-)
-ORDER BY `id` DESC
-```
+Users cannot be filtered or sorted by `password`, also not through a relation. Such a request returns `400`.

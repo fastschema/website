@@ -12,7 +12,7 @@ The `filter` query is a JSON object that contains the filter conditions to selec
 **Example**
 
 ```http
-DELETE /api/content/post/?filter={"name":{"$like":"%post01%"},"categories.name":{"$like":"%category01%"}}
+DELETE /api/content/post/delete?filter={"name":{"$like":"%post01%"},"categories.name":{"$like":"%category01%"}}
 ```
 
 For more information on the filter query, see the [filter records](/docs/backend/list-records#filter) documentation.
@@ -25,4 +25,10 @@ The bulk delete API endpoint will delete all records that match the filter query
 
 ## Response
 
-The bulk update API endpoint returns the number of records updated in the response body.
+The bulk delete API endpoint returns the number of records deleted in the response body.
+
+```json
+{
+  "data": 3
+}
+```
