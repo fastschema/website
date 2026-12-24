@@ -343,10 +343,7 @@ The [SDK](/docs/sdk) does this for you.
 **Request:**
 ```http
 POST /api/auth/logout HTTP/1.1
-Content-Type: application/json
 Authorization: Bearer <access_token>
-
-{}
 ```
 
 **Response:**
@@ -356,9 +353,9 @@ Authorization: Bearer <access_token>
 }
 ```
 
-The access token stops working at once. The body is required, send at least `{}`.
+The access token stops working at once. Versions before v0.16.1 and v0.15.3 need a body, send at least `{}` there.
 
-To also end the session of a refresh token that belongs to another login, add it as `refresh_token`.
+To also end the session of a refresh token that belongs to another login, send it as `refresh_token` in a JSON body.
 
 ---
 
