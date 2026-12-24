@@ -101,9 +101,11 @@ Content-Type: application/json
 }
 ```
 
-The link can be used once.
+The link in the email leads to the page `/activate` of the dashboard, which sends this request. It can be used once. Set `activation_url` of the `local` provider if your app has its own page, see [Configuration](/docs/configuration#auth).
 
 #### Send Activation Email
+
+Sends a new link if the old one has expired. The old link must not have been used.
 
 **Request:**
 ```http
@@ -111,9 +113,11 @@ POST /api/auth/local/activate/send HTTP/1.1
 Content-Type: application/json
 
 {
-  "email": "user@example.com"
+  "token": "<expired_activation_token>"
 }
 ```
+
+If the server sends one-time passwords instead of links, the request has the `email` of the account and no `token`.
 
 **Response:**
 ```json
@@ -146,6 +150,10 @@ Content-Type: application/json
 ```
 
 The answer is the same if there is no account with this email.
+
+The link in the email leads to the page `/reset-password` of the dashboard. Set `recovery_url` of the `local` provider if your app has its own page.
+
+The login page of the dashboard links to `/forgot-password`, where users can ask for the email. The link is only there if the server can send emails, see [MAIL](/docs/configuration#mail). `GET /api/auth/methods` tells it with the field `recovery`: `"link"`, `"otp"`, or `""` if passwords cannot be recovered.
 
 #### Check Recovery Token
 

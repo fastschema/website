@@ -3,6 +3,15 @@ title: "Release Notes"
 description: "For older releases, see GitHub Releases."
 ---
 
+## v0.17.0 - December 2026
+
+- **Forgotten passwords:** the login page of the dashboard has a link to replace a forgotten password, if the server can send emails. It works with links and with one-time passwords.
+- **Activation:** the dashboard has a page to activate an account and to ask for a new link.
+- **Changed:** the emails lead to these pages by default. The old addresses, `/auth/local/activate` and `/auth/local/recover`, were not served by FastSchema. If your app or your proxy serves them, set `activation_url` and `recovery_url`. See [Configuration](/docs/configuration#auth).
+- **API:** `GET /api/auth/methods` has the field `recovery`.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.17.0)
+
 ## v0.16.1 - December 2026
 
 This version has a security fix, please upgrade.
