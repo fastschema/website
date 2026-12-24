@@ -15,4 +15,4 @@ The `DELETE` request deletes the record with this ID from the `post` schema.
 
 Deleting a record of the schema `file` also deletes the content of the file.
 
-To let users delete only their own files, grant `api.file.delete` and use `DELETE /api/file` with a list of IDs.
+Users without a root role can only delete their own files. To delete more than one file, use `DELETE /api/file` with a list of IDs, which needs the permission `api.file.delete`.

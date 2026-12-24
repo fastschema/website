@@ -3,6 +3,17 @@ title: "Release Notes"
 description: "For older releases, see GitHub Releases."
 ---
 
+## v0.16.1 - December 2026
+
+This version has a security fix, please upgrade.
+
+- **Security:** users can only delete their own files with the content API, and only root users can change the owner, the disk or the path of a file record. See the [security advisories](https://github.com/fastschema/fastschema/security/advisories).
+- **Logout:** `POST /api/auth/logout` works without a request body.
+- **Websockets:** they work if the app is served with `HTTPAdaptor`.
+- **Relations:** a new relation does not get the links of a removed relation with the same name.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.16.1)
+
 ## v0.16.0 - December 2026
 
 See the [Migration Guide: v0.15 to v0.16](/docs/migration-0.16) before you upgrade.
@@ -15,6 +26,12 @@ See the [Migration Guide: v0.15 to v0.16](/docs/migration-0.16) before you upgra
 - **Content:** records can be sorted by `created_at` and `updated_at`.
 
 [All changes](https://github.com/fastschema/fastschema/releases/tag/v0.16.0)
+
+## v0.15.3 - December 2026
+
+The fixes for files and for the logout of v0.16.1, for apps that stay on v0.15.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.15.3)
 
 ## v0.15.2 - December 2026
 
