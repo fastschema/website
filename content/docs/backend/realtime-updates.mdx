@@ -35,10 +35,19 @@ Sec-WebSocket-Protocol: Authorization, <access token>
 
 ```javascript
 const ws = new WebSocket(
-  "wss://fs-tests.com/realtime/content?queryString...",
+  "wss://fs-tests.com/api/realtime/content?queryString...",
   ["Authorization", "<jwt token>"]
 );
 ```
+
+A browser also sends the cookie `token` of the user. To protect users from other websites, a connection with the cookie is only accepted from pages of these origins:
+
+- The host of the app, `APP_BASE_URL` and `APP_DASH_URL`.
+- The origins in `APP_WEBSOCKET_ORIGINS`.
+
+Connections with a token in `Authorization` or `Sec-WebSocket-Protocol` do not depend on the origin.
+
+The user needs the permissions to read the schema and the related schemas in `select` and `filter`, like in the content API.
 
 ## Parameters
 
@@ -182,7 +191,7 @@ The `delete` event is emitted when a schema record is deleted. The event message
 Here’s an example of how to establish a WebSocket connection using vanilla JavaScript:
 
 ```javascript
-const ws = new WebSocket("wss://fs-tests.com/realtime/content?schema=blog");
+const ws = new WebSocket("wss://fs-tests.com/api/realtime/content?schema=blog");
 
 ws.onopen = function (event) {
   console.log("Connected to the FastSchema Realtime API");
@@ -274,6 +283,15 @@ To unsubscribe from real-time updates, you can close the WebSocket connection.
 ```javascript
 ws.close();
 ```
+
+## Closed connections
+
+The server closes a connection if:
+
+- The user logs out, is deactivated or gets other roles.
+- The client does not keep up, and more than 256 events are waiting.
+
+Connect again and load the records, because events in between are lost. At most 10000 connections are open at once by default, see `APP_MAX_WEBSOCKET_CONNECTIONS` in [Configuration](/docs/configuration#application).
 
 ## Using SDK
 

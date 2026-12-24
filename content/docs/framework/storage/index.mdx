@@ -114,6 +114,28 @@ sees `public_path: "/"`, and the request log keeps recording those requests eith
 Static mounts match on whole path segments. A disk published at `/files` serves `/files` and
 `/files/photo.png`, and leaves `/filesystem` alone.
 
+### Uploads
+
+Files are uploaded with `POST /api/file/upload` as `multipart/form-data`. The user needs the permission `api.file.upload`.
+
+The answer lists the stored files in `success`, and the others with a reason in `error`:
+
+```json
+{
+  "data": {
+    "success": [],
+    "error": [
+      {
+        "name": "page.html",
+        "error": "Files of this type are not allowed"
+      }
+    ]
+  }
+}
+```
+
+Files that browsers display as pages, such as HTML and SVG, are refused, because their scripts could use the account of another user. If such a file is already on a local disk, browsers download it instead of displaying it.
+
 ## Usage
 
 ### Creating a new disk

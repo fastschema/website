@@ -57,6 +57,24 @@ docker run \
   ghcr.io/fastschema/fastschema:latest
 ```
 
+## Behind a reverse proxy
+
+Set the public URLs and the address of the proxy, so that links, websockets and the client IP are right:
+
+```ini
+APP_BASE_URL=https://example.com
+APP_DASH_URL=https://example.com/dash
+APP_TRUSTED_PROXIES=10.0.0.0/8
+```
+
+Only list addresses of your own proxies. Clients could fake their IP otherwise.
+
+## Backups
+
+Back up the database and the directory `data`. It contains the schemas, the uploaded files and `.env` with the `APP_KEY`.
+
+With SQLite, a part of the data is in the file that ends with `-wal` while the app runs. Copy it together with the database file, or stop the app first.
+
 ## Configuration
 
 For more information on configuring FastSchema, refer to the [configuration](/docs/configuration) section.

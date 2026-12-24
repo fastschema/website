@@ -1,0 +1,112 @@
+---
+title: "Migration Guide: v0.15 to v0.16"
+description: "What to do before you upgrade to v0.16, and which behavior is different afterwards."
+---
+
+v0.16 fixes security problems, makes the database access faster and comes with a new dashboard. Existing databases are upgraded in place.
+
+<Callout type="warn" title="Cannot upgrade to v0.16 yet?">
+
+Install [v0.15.2](https://github.com/fastschema/fastschema/releases/tag/v0.15.2). It has the security fixes without the other changes. All versions up to v0.15.1 are affected, see the [security advisories](https://github.com/fastschema/fastschema/security/advisories).
+
+</Callout>
+
+## Before you upgrade
+
+1. **Back up the database.** The first start adds the column `sessions.family_id` and, for SQLite and PostgreSQL, indexes for foreign keys. Writes to large tables wait while the indexes are created.
+2. **With `DB_MIGRATION_MODE=manual`**, run the migration yourself after you replace the binary:
+
+   ```bash
+   ./fastschema migration generate --name v0.16
+   ./fastschema migration up
+   ```
+
+3. **If you build from source**, install Go 1.26 or later.
+4. **If you use SQLite**, read [the section about the journal mode](#sqlite-uses-wal).
+
+## Check your roles
+
+### Rules that never ran
+
+The rule editor of older dashboards stored rules in the `modifier` of a permission, and the server never evaluated them. Such a permission allows more than its author expects.
+
+The server logs a warning for every permission with a `modifier` when it starts. Open the role in the dashboard: these permissions are marked, and a button moves the rule to the place where it is evaluated.
+
+### The most specific permission wins
+
+If more than one permission of a role matches a resource, the most specific one counts. With `api.content.*` allowed and `api.content.user.*` denied, the role cannot access users. Before, the result depended on the order in the database.
+
+### Relations need a permission
+
+Reading a relation with `select` or `filter` needs the `list` or `detail` permission of the related schema. Otherwise the answer is `403`:
+
+```json
+{
+  "error": {
+    "code": "403",
+    "message": "Reading post.author needs the permission api.content.user.list or api.content.user.detail"
+  },
+  "data": null
+}
+```
+
+See [Access Control](/docs/backend/access-control) for details.
+
+## Changes for API clients
+
+| Request | Before | Now |
+| --- | --- | --- |
+| Update of a record that does not exist | `200` | `404` |
+| `$expr` in a request body | Executed as SQL | `400` |
+| Empty list for a relation, such as `{"tags": []}` | `200`, nothing changed | `400`, use `{"tags": {"$clear": true}}` |
+| Invalid `sort` | `500` | `400` |
+| Negative `limit`, empty or malformed body | Different answers | `400` |
+| Filter or sort users by `password` | Possible | `400` |
+| Failure inside the server | Message of the database | `500` with a general text, the reason is in the log |
+| Empty UUID field or foreign key | `00000000-0000-0000-0000-000000000000` | Left out of the answer |
+
+### Sessions
+
+- A refresh token works once. If your client can send the same token twice, for example from two browser tabs, handle status `503`: another request has just received the new tokens. Keep the current tokens and try again with them. After `401` the user has to log in again.
+- Locking or deleting a user, removing a role and logging out take effect on access tokens that were already issued.
+- A new password ends all sessions of the user.
+- Repeated login, recovery and one-time password attempts are slowed down and answer `429`.
+
+See [Authentication](/docs/backend/authentication) for details.
+
+### Uploads
+
+- The server refuses files that browsers display as pages, such as HTML and SVG.
+- `DELETE /api/file` only deletes files that the user uploaded. Root users can delete all files.
+- Deleting a file record with the content API also deletes its content.
+
+### Websockets
+
+- Browser pages that log in with a cookie can only connect from the host of the app, `APP_BASE_URL` and `APP_DASH_URL`. Add other origins to `APP_WEBSOCKET_ORIGINS`.
+- A client that does not keep up is disconnected after 256 waiting events.
+- A subscription ends when the user logs out, gets other roles or is deactivated.
+
+## Changes for schemas
+
+- Schema names consist of letters, numbers, spaces, hyphens and underscores.
+- System schemas cannot be deleted or renamed.
+- A new relation cannot share a junction table with another relation.
+
+## Changes for Go apps and plugins
+
+- `OnPreDBExec` and `OnPostDBExec` hooks run now. They were ignored before, so check what your existing hooks do.
+- JavaScript hooks of plugins wait for promises. A rejected promise fails the operation.
+- `$expr` still works in Go code. Only request bodies cannot contain it.
+
+## SQLite uses WAL
+
+SQLite databases use the journal mode WAL, so queries do not wait for writes. While the app runs, a part of the data is in a second file whose name ends with `-wal`.
+
+- A backup of a running app needs that file too.
+- Set `DB_SQLITE_JOURNAL_MODE=delete` if the file is on a network file system.
+- Before you go back to an older version, start the app once with `DB_SQLITE_JOURNAL_MODE=delete`.
+
+## See also
+
+- [Release notes](/docs/release-notes)
+- [Configuration](/docs/configuration)

@@ -74,10 +74,16 @@ For example, the following configuration will create two mail clients, `smtp` an
 }
 ```
 
+A client can have these options:
+
+- `host`, `port`: The mail server. Port 465 uses TLS from the start. Other ports switch to an encrypted connection if the server supports it.
+- `username`, `password`: The account. Without encryption, the password is only sent to `localhost`.
+- `insecure`: Set it to `true` to also send the password without encryption, and to accept certificates that cannot be verified.
+
 There are two methods for configuring mail:
 
 - Using environment variables:
-  - `MAIL`: A string representing a JSON object with mail configurations `fs.MailConfig`.
+  - `MAIL` or `FASTSCHEMA_MAIL`: A string representing a JSON object with mail configurations `fs.MailConfig`. A path in `MAIL` is ignored, because many Linux systems set it to the mailbox of the user.
 - Using application configuration:
   - `app.Config.MailConfig`: A `fs.MailConfig` object with mail configurations.
 

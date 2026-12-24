@@ -17,7 +17,7 @@ FastSchema provides a built-in logging system that can be used to log useful inf
   "ts": "2024-05-30T09:43:19.894050754+07:00",
   "caller": "restfulresolver/middlewares.go:58",
   "msg": "Request completed",
-  "request_id": "0007d2f7-a767-43cf-ae48-9b2f9d3c099f",
+  "trace_id": "0007d2f7-a767-43cf-ae48-9b2f9d3c099f",
   "params": [
     {
       "ip": "127.0.0.1",
@@ -36,7 +36,7 @@ A log line consists of the following fields:
 - `ts`: The timestamp of the log.
 - `caller`: The file and line number where the log was called.
 - `msg`: The log message.
-- `request_id`: The request id of the incoming request if available.
+- `trace_id`: The request id of the incoming request if available.
 - `params`: Additional parameters that are logged with the message.
 
 ## Logger Interface
@@ -62,10 +62,13 @@ FastSchema logger supports logging to both the console and a log file. You can c
 
 ```go
 type Config struct {
-	Development    bool `json:"development"`
-	LogFile        string
-	CallerSkip     int
-	DisableConsole bool
+	Development    bool   `json:"development"`
+	LogFile        string `json:"log_file"`
+	CallerSkip     int    `json:"caller_skip"`
+	DisableConsole bool   `json:"disable_console"`
+	Level          string `json:"level"`
+	MaxSize        int    `json:"max_size"`
+	MaxBackups     int    `json:"max_backups"`
 }
 ```
 
@@ -73,6 +76,11 @@ type Config struct {
 - `LogFile`: The path to the log file.
 - `CallerSkip`: The number of stack frames to skip when logging.
 - `DisableConsole`: Whether to disable console logging.
+- `Level`: `debug` (default), `info`, `warn` or `error`. Environment variable: `LOG_LEVEL`.
+- `MaxSize`: Size in MB after which a new file is started, 100 by default. `-1` turns the limit off. Environment variable: `LOG_MAX_SIZE`.
+- `MaxBackups`: Old files to keep, 10 by default. `-1` keeps all. Environment variable: `LOG_MAX_BACKUPS`.
+
+By default, logs are written to the console and to `data/logs/app.log`.
 
 ## Usage
 
@@ -117,16 +125,16 @@ app.Start()
 <Tab value="Console">
 
 ```bash
-2024-05-30T09:42:06.142592425+07:00	info	cmd/main.go:56	Hello, World!	{"request_id": "b3af6b86-ac69-491f-a82e-6f658dd9a315"}
-2024-05-30T09:42:06.142723638+07:00	info	restfulresolver/middlewares.go:58	Request completed	{"request_id": "b3af6b86-ac69-491f-a82e-6f658dd9a315", "params": [{"ip":"127.0.0.1","latency":"0s","method":"GET","path":"/api/hello","status":200}]}
+2024-05-30T09:42:06.142592425+07:00	info	cmd/main.go:56	Hello, World!	{"trace_id": "b3af6b86-ac69-491f-a82e-6f658dd9a315"}
+2024-05-30T09:42:06.142723638+07:00	info	restfulresolver/middlewares.go:58	Request completed	{"trace_id": "b3af6b86-ac69-491f-a82e-6f658dd9a315", "params": [{"ip":"127.0.0.1","latency":"0s","method":"GET","path":"/api/hello","status":200}]}
 ```
 
 </Tab>
 <Tab value="Log file">
 
 ```json
-{"level":"info","ts":"2024-05-30T09:43:19.89399056+07:00","caller":"cmd/main.go:56","msg":"Hello, World!","request_id":"0007d2f7-a767-43cf-ae48-9b2f9d3c099f"}
-{"level":"info","ts":"2024-05-30T09:43:19.894050754+07:00","caller":"restfulresolver/middlewares.go:58","msg":"Request completed","request_id":"0007d2f7-a767-43cf-ae48-9b2f9d3c099f","params":[{"ip":"127.0.0.1","latency":"0s","method":"GET","path":"/api/hello","status":200}]}
+{"level":"info","ts":"2024-05-30T09:43:19.89399056+07:00","caller":"cmd/main.go:56","msg":"Hello, World!","trace_id":"0007d2f7-a767-43cf-ae48-9b2f9d3c099f"}
+{"level":"info","ts":"2024-05-30T09:43:19.894050754+07:00","caller":"restfulresolver/middlewares.go:58","msg":"Request completed","trace_id":"0007d2f7-a767-43cf-ae48-9b2f9d3c099f","params":[{"ip":"127.0.0.1","latency":"0s","method":"GET","path":"/api/hello","status":200}]}
 ```
 
 </Tab>

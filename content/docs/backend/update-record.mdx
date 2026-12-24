@@ -15,7 +15,6 @@ The update record API supports a variety of update operations, includes:
 - Updating `o2o` and `o2m` relation fields.
 - Adding and removing items from `m2m` relation fields.
 - Clearing the value of a field.
-- Performing expressions-based updates.
 
 ## Update data
 
@@ -50,7 +49,6 @@ Supported operations:
 - `$set`
 - `$clear`
 - `$add`
-- `$expr`
 
 **Example**
 
@@ -66,13 +64,11 @@ Supported operations:
   },
   "$add": {
     "tags": [{ "id": "550e8400-e29b-41d4-a716-446655440002" }, { "id": "550e8400-e29b-41d4-a716-446655440003" }]
-  },
-  "$expr": {
-    "views": "views + 1",
-    "description": "CONCAT(description, ' Updated')"
   }
 }
 ```
+
+An update of a record that does not exist returns `404`.
 
 ## $set operation
 
@@ -127,6 +123,20 @@ The `$clear` property accepts an object with the field names as keys and the val
 - An array of objects: Clear the specific items from the `o2m` or `m2m` relation field.
   - Remove the specified UUIDs from the `tags` relation field.
 
+You can also write the operation in the field:
+
+```json
+{
+  "tags": { "$clear": true }
+}
+```
+
+<Callout type="warn">
+
+An empty list, such as `{ "tags": [] }`, does not remove the related records. It returns `400`.
+
+</Callout>
+
 ## $add operation
 
 The `$add` operation allows you to increment a numeric field or add new items to the `o2m` or `m2m` relation fields.
@@ -149,22 +159,9 @@ The `$add` property accepts an object with the field names as keys and the value
 
 ## $expr operation
 
-The `$expr` operation allows you to perform expressions-based updates on the fields.
+`$expr` sets a field to the result of an SQL expression. It is only available in the code of your application, see [Mutation](/docs/framework/database/mutation).
 
-**Example**
-
-```json
-{
-  "$expr": {
-    "views": "views + 1",
-    "description": "CONCAT(description, ' Updated')"
-  }
-}
-```
-
-The `$expr` property accepts an object with the field names as keys and the values as the expressions to update the field.
-
-The values of the `$expr` property must be a valid SQL expression that can be evaluated by the database.
+A request body with `$expr` returns `400`, because the expression could read or change any data. To increment a number in a request, use `$add`.
 
 ## Example
 
@@ -219,10 +216,6 @@ User-Agent: Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Geck
     "groups": [ { "id": "550e8400-e29b-41d4-a716-446655440013" }, { "id": "550e8400-e29b-41d4-a716-446655440014" } ],
     "age": 1,
     "salary": 1000
-  },
-  "$expr": {
-    "bio": "LOWER(`bio`)",
-    "address": "CONCAT(`address`, ' ', `city`, ' ', `state`, ' ', `zip`)"
   }
 }
 ```
