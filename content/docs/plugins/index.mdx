@@ -12,7 +12,7 @@ Plugins are standalone modules that integrate with FastSchema to enhance or modi
 
 <Callout type="info" title="Javascript Runtime">
 
-FastSchema Plugins System using [Goja](https://github.com/dop251/goja) as the JavaScript runtime. Goja is an ECMAScript 5.1(JavaScript) engine written in pure Go. It was designed to be embedded in Go applications and provide a way to run scripts and evaluate expressions.
+Plugins run in [QJS](https://github.com/fastschema/qjs), which embeds the QuickJS-ng engine as a WebAssembly module. It supports modern JavaScript, such as ES modules and `async` functions, and does not need CGO.
 
 </Callout>
 

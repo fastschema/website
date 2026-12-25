@@ -276,7 +276,7 @@ Content-Type: application/json
 
 <Callout type="info" title="Confirmation link">
 
-The confirmation link base defaults to `<base_url>/auth/local/email/confirm`. To point it at a custom page (for example, a dashboard route that calls the confirm endpoint), set `email_change_url` in the local provider configuration.
+The link leads to the page `/confirm-email` of the dashboard, below `APP_DASH_URL`. If your app has its own page, set `email_change_url` in the local provider configuration. The page gets the token in the query parameter `token` and sends it to the endpoint above.
 
 </Callout>
 
