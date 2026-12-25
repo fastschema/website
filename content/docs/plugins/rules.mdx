@@ -45,15 +45,13 @@ const Init = plugin => {
 
 ## Global Scope
 
-FastSchema Plugins System using Goja Runtime to execute the js code. The JS file will be compiled to Goja Program and executed in the Goja Runtime.
+The plugin file is compiled once and runs in a QuickJS runtime. Each runtime serves one call at a time.
 
-The execution of a Goja Program takes time and resources. To mitigate this, FastSchema Plugins using `sync.Pool` to manage the Goja Runtime.
-
-The `sync.Pool` will store the Goja Runtime and reuse it for the next execution. This will reduce the overhead of creating a new Goja Runtime for each execution. It will also reduce the overhead of Golang Garbage Collector.
+It takes time to create a runtime, so FastSchema keeps some of them and uses them again for the next calls. From time to time it replaces a runtime with a new one.
 
 ### Global Scope Variables
 
-Because of reusing the Goja Runtime, the Global Scope of the JS file will be shared between executions.
+Because the runtimes are used again, the Global Scope of the JS file will be shared between executions.
 This can lead to unexpected behavior if the Global Scope variables are mutated.
 
 ```js
@@ -81,7 +79,7 @@ const counter = 0;
 
 When registering a js function as a resource handler or hook, the function name will be used as a key to register the function.
 
-Whenever a resource handler or hook needs to be executed, the FastSchema Plugins System look up the function in Goja Runtime using its name.
+Whenever a resource handler or hook needs to be executed, the FastSchema Plugins System looks up the function in the runtime using its name.
 
 If the function is defined in a nested scope, the function lookup will fail and the system will throw an error.
 
@@ -106,3 +104,16 @@ const Config = config => {
   config.OnPreResolve(OnPreResolve);
 };
 ```
+
+## Execution Time
+
+A function can run as long as it needs by default. An endless loop then keeps the request open and one CPU core busy. Set `APP_PLUGIN_TIMEOUT` to stop functions that run longer than this number of seconds:
+
+```ini
+APP_PLUGIN_TIMEOUT=30
+```
+
+- The limit applies to resource handlers and hooks. `Config` and `Init` have no limit.
+- A stopped function fails with the error `interrupted`.
+- The time of database queries counts. A running query is not cancelled, the function stops when the query returns.
+- For an `async` function, the limit applies to the code before the first `await`, and again to the rest.

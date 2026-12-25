@@ -66,6 +66,7 @@ APP_DASH_URL=https://myapp.ltd/dash
 | `APP_BRAND_FAVICON` | - | Favicon: a URL, a data URI or inline SVG. |
 | `APP_TRUSTED_PROXIES` | - | Comma-separated IP addresses or CIDR ranges of your reverse proxies. The client IP is taken from `X-Forwarded-For` only if a request comes from one of them. |
 | `APP_SHUTDOWN_TIMEOUT` | `10` | Seconds to wait for running requests when the app stops. Keep it below the stop timeout of your container. |
+| `APP_PLUGIN_TIMEOUT` | `0` | Seconds that a function of a plugin can run in a request or a hook. `0` for no limit. See [Execution Time](/docs/plugins/rules#execution-time). |
 | `APP_WEBSOCKET_ORIGINS` | - | Comma-separated origins whose pages may open websockets with the cookie of a user. The host of the app, `APP_BASE_URL` and `APP_DASH_URL` are always allowed, `*` allows all. |
 | `APP_MAX_WEBSOCKET_CONNECTIONS` | `10000` | How many websockets can be open at once. `-1` for no limit. |
 | `MAX_REQUEST_BODY_SIZE` | `4194304` | Largest size of a request in bytes. This also limits uploads. |
@@ -195,9 +196,7 @@ type RegistrationPolicy struct {
 
 The optional `registration` policy validates self-service signups for both local and OAuth providers. It can also be configured with the `AUTH_REG_ALLOWED_DOMAINS`, `AUTH_REG_BLOCKED_DOMAINS`, and `AUTH_REG_RESERVED_USERNAMES` environment variables. See [Registration Policy](/docs/backend/authentication#registration-policy) for details.
 
-The emails to activate an account and to recover a password lead to the pages `/activate` and `/reset-password` of the dashboard, below `APP_DASH_URL`. If your app has its own pages, set `activation_url` and `recovery_url` of the `local` provider. The page gets the token in the query parameter `token`.
-
-The `local` provider also accepts an `email_change_url` key, used as the base for the confirmation link sent when a user changes their email address (defaults to `<base_url>/auth/local/email/confirm`). See [Change Email](/docs/backend/authentication#change-email).
+The emails to activate an account, to recover a password and to change an email address lead to the pages `/activate`, `/reset-password` and `/confirm-email` of the dashboard, below `APP_DASH_URL`. If your app has its own pages, set `activation_url`, `recovery_url` and `email_change_url` of the `local` provider. The page gets the token in the query parameter `token`.
 
 For example, to enable the `github` and `google` providers:
 
