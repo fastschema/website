@@ -11,94 +11,116 @@
       "files": [
         {
           "path": "src/fscommon/alert.tsx",
+          "target": "components/fsui/fscommon/alert.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/brand-logo.tsx",
+          "target": "components/fsui/fscommon/brand-logo.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/button-copy.tsx",
+          "target": "components/fsui/fscommon/button-copy.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/button-tooltip.tsx",
+          "target": "components/fsui/fscommon/button-tooltip.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/confirm-dialog.tsx",
+          "target": "components/fsui/fscommon/confirm-dialog.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/delete-confirm-dialog.tsx",
+          "target": "components/fsui/fscommon/delete-confirm-dialog.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/dialog.tsx",
+          "target": "components/fsui/fscommon/dialog.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/field-code-input.tsx",
+          "target": "components/fsui/fscommon/field-code-input.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/icons.tsx",
+          "target": "components/fsui/fscommon/icons.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/index.tsx",
+          "target": "components/fsui/fscommon/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/link.tsx",
+          "target": "components/fsui/fscommon/link.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/loading.tsx",
+          "target": "components/fsui/fscommon/loading.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/pop-confirm.tsx",
+          "target": "components/fsui/fscommon/pop-confirm.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/sanitize-svg.ts",
+          "target": "components/fsui/fscommon/sanitize-svg.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fscommon/schema-view.tsx",
+          "target": "components/fsui/fscommon/schema-view.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/schema.ts",
+          "target": "components/fsui/fscommon/schema.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fscommon/tab-dialog.tsx",
+          "target": "components/fsui/fscommon/tab-dialog.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/time.tsx",
+          "target": "components/fsui/fscommon/time.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fscommon/use-copy-to-clipboard.ts",
+          "target": "components/fsui/fscommon/use-copy-to-clipboard.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fscommon/use-return-focus.ts",
+          "target": "components/fsui/fscommon/use-return-focus.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fscommon/utils.ts",
+          "target": "components/fsui/fscommon/utils.ts",
           "type": "registry:lib"
         }
       ],
       "dependencies": [
-        "@radix-ui/react-popover",
-        "date-fns",
-        "dequal",
-        "lucide-react"
+        "@radix-ui/react-popover@^1.1.15",
+        "date-fns@^4.1.0",
+        "dequal@^2.0.3",
+        "fastschema",
+        "lucide-react@^0.544.0"
       ],
       "registryDependencies": [
         "alert",
@@ -119,260 +141,320 @@
       "files": [
         {
           "path": "src/fseditor/extensions/image/components/image-edit-actions.tsx",
+          "target": "components/fsui/fseditor/extensions/image/components/image-edit-actions.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/extensions/image/components/image-edit-info.tsx",
+          "target": "components/fsui/fseditor/extensions/image/components/image-edit-info.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/extensions/image/components/image-edit-link.tsx",
+          "target": "components/fsui/fseditor/extensions/image/components/image-edit-link.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/extensions/image/components/image-edit-replace.tsx",
+          "target": "components/fsui/fseditor/extensions/image/components/image-edit-replace.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/extensions/image/components/image-view-block.tsx",
+          "target": "components/fsui/fseditor/extensions/image/components/image-view-block.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/extensions/image/index.ts",
+          "target": "components/fsui/fseditor/extensions/image/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/hooks/use-editor.tsx",
+          "target": "components/fsui/fseditor/hooks/use-editor.tsx",
           "type": "registry:hook"
         },
         {
           "path": "src/fseditor/index.tsx",
+          "target": "components/fsui/fseditor/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/bubble-menu/link-bubble-menu.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/bubble-menu/link-bubble-menu.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/image/image-edit-block.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/image/image-edit-block.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/image/image-edit-dialog.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/image/image-edit-dialog.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/link/link-edit-block.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/link/link-edit-block.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/link/link-edit-popover.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/link/link-edit-popover.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/link/link-popover-block.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/link/link-popover-block.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/measured-container.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/measured-container.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/section/five.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/section/five.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/section/four.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/section/four.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/section/one.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/section/one.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/section/three.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/section/three.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/section/two.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/section/two.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/shortcut-key.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/shortcut-key.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/spinner.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/spinner.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/toolbar-button.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/toolbar-button.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/components/toolbar-section.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/components/toolbar-section.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/code-block-lowlight/code-block-lowlight.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/code-block-lowlight/code-block-lowlight.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/code-block-lowlight/index.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/code-block-lowlight/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/color/color.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/color/color.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/color/index.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/color/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/file-handler/index.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/file-handler/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/horizontal-rule/horizontal-rule.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/horizontal-rule/horizontal-rule.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/horizontal-rule/index.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/horizontal-rule/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/image/components/image-actions.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/image/components/image-actions.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/image/components/image-overlay.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/image/components/image-overlay.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/image/components/image-view-block.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/image/components/image-view-block.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/image/components/resize-handle.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/image/components/resize-handle.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/image/hooks/use-drag-resize.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/image/hooks/use-drag-resize.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/image/hooks/use-image-actions.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/image/hooks/use-image-actions.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/image/image.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/image/image.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/image/index.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/image/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/index.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/reset-marks-on-enter/index.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/reset-marks-on-enter/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/reset-marks-on-enter/reset-marks-on-enter.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/reset-marks-on-enter/reset-marks-on-enter.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/unset-all-marks/index.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/unset-all-marks/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/extensions/unset-all-marks/unset-all-marks.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/extensions/unset-all-marks/unset-all-marks.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/hooks/use-container-size.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/hooks/use-container-size.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fseditor/minimal-tiptap/hooks/use-minimal-tiptap.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/hooks/use-minimal-tiptap.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fseditor/minimal-tiptap/hooks/use-theme.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/hooks/use-theme.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fseditor/minimal-tiptap/hooks/use-throttle.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/hooks/use-throttle.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fseditor/minimal-tiptap/hooks/use-tiptap-editor.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/hooks/use-tiptap-editor.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fseditor/minimal-tiptap/index.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/minimal-tiptap.tsx",
+          "target": "components/fsui/fseditor/minimal-tiptap/minimal-tiptap.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/minimal-tiptap/types.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/types.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/minimal-tiptap/utils.ts",
+          "target": "components/fsui/fseditor/minimal-tiptap/utils.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/plain-text.ts",
+          "target": "components/fsui/fseditor/plain-text.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fseditor/toolbar/code-block-bubble-menu.tsx",
+          "target": "components/fsui/fseditor/toolbar/code-block-bubble-menu.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/toolbar/format-section.tsx",
+          "target": "components/fsui/fseditor/toolbar/format-section.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/toolbar/image-toolbar.tsx",
+          "target": "components/fsui/fseditor/toolbar/image-toolbar.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/toolbar/index.tsx",
+          "target": "components/fsui/fseditor/toolbar/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fseditor/toolbar/insert-section.tsx",
+          "target": "components/fsui/fseditor/toolbar/insert-section.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "@radix-ui/react-icons",
-        "@radix-ui/react-tooltip",
-        "@tiptap/extension-code-block-lowlight",
-        "@tiptap/extension-color",
-        "@tiptap/extension-horizontal-rule",
-        "@tiptap/extension-image",
-        "@tiptap/extension-text-style",
-        "@tiptap/extension-typography",
-        "@tiptap/extensions",
-        "@tiptap/pm",
-        "@tiptap/react",
-        "@tiptap/starter-kit",
-        "class-variance-authority",
-        "dequal",
-        "lowlight",
-        "lucide-react",
-        "react-medium-image-zoom",
-        "sonner"
+        "@radix-ui/react-icons@^1.3.2",
+        "@radix-ui/react-tooltip@^1.2.8",
+        "@tiptap/extension-code-block-lowlight@^3.35.3",
+        "@tiptap/extension-color@^3.35.3",
+        "@tiptap/extension-horizontal-rule@^3.35.3",
+        "@tiptap/extension-image@^3.35.3",
+        "@tiptap/extension-text-style@^3.35.3",
+        "@tiptap/extension-typography@^3.35.3",
+        "@tiptap/extensions@^3.35.3",
+        "@tiptap/pm@^3.35.3",
+        "@tiptap/react@^3.35.3",
+        "@tiptap/starter-kit@^3.35.3",
+        "class-variance-authority@^0.7.1",
+        "dequal@^2.0.3",
+        "fastschema",
+        "lowlight@^3.3.0",
+        "lucide-react@^0.544.0",
+        "react-medium-image-zoom@^5.4.0",
+        "sonner@^2.0.7"
       ],
       "registryDependencies": [
         "@fastschema/fsmedia",
@@ -398,71 +480,88 @@
       "files": [
         {
           "path": "src/fsfilter/field-select.tsx",
+          "target": "components/fsui/fsfilter/field-select.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/filter-group.tsx",
+          "target": "components/fsui/fsfilter/filter-group.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/filter-row.tsx",
+          "target": "components/fsui/fsfilter/filter-row.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/filter-value-input.tsx",
+          "target": "components/fsui/fsfilter/filter-value-input.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/filter.tsx",
+          "target": "components/fsui/fsfilter/filter.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/hooks/use-content-filter.ts",
+          "target": "components/fsui/fsfilter/hooks/use-content-filter.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fsfilter/index.ts",
+          "target": "components/fsui/fsfilter/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fsfilter/operator-select.tsx",
+          "target": "components/fsui/fsfilter/operator-select.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/value-inputs/boolean-input.tsx",
+          "target": "components/fsui/fsfilter/value-inputs/boolean-input.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/value-inputs/date-picker.tsx",
+          "target": "components/fsui/fsfilter/value-inputs/date-picker.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/value-inputs/enum-select.tsx",
+          "target": "components/fsui/fsfilter/value-inputs/enum-select.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/value-inputs/index.ts",
+          "target": "components/fsui/fsfilter/value-inputs/index.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fsfilter/value-inputs/json-input.tsx",
+          "target": "components/fsui/fsfilter/value-inputs/json-input.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/value-inputs/multi-value-input.tsx",
+          "target": "components/fsui/fsfilter/value-inputs/multi-value-input.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/value-inputs/number-input.tsx",
+          "target": "components/fsui/fsfilter/value-inputs/number-input.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsfilter/value-inputs/text-input.tsx",
+          "target": "components/fsui/fsfilter/value-inputs/text-input.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "lucide-react"
+        "fastschema",
+        "lucide-react@^0.544.0"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
@@ -488,21 +587,24 @@
       "files": [
         {
           "path": "src/fsform/button.tsx",
+          "target": "components/fsui/fsform/button.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsform/error.tsx",
+          "target": "components/fsui/fsform/error.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsform/fsform.tsx",
+          "target": "components/fsui/fsform/fsform.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "@tanstack/react-form",
-        "lucide-react",
-        "zod"
+        "@tanstack/react-form@1.23.7",
+        "lucide-react@^0.544.0",
+        "zod@^4.6.7"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
@@ -517,65 +619,80 @@
       "files": [
         {
           "path": "src/fslayout/document-title.ts",
+          "target": "components/fsui/fslayout/document-title.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fslayout/header.tsx",
+          "target": "components/fsui/fslayout/header.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/index.tsx",
+          "target": "components/fsui/fslayout/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/layout.tsx",
+          "target": "components/fsui/fslayout/layout.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/menu.tsx",
+          "target": "components/fsui/fslayout/menu.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/nav-main.tsx",
+          "target": "components/fsui/fslayout/nav-main.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/nav-secondary.tsx",
+          "target": "components/fsui/fslayout/nav-secondary.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/nav-user.tsx",
+          "target": "components/fsui/fslayout/nav-user.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/page-header-meta.tsx",
+          "target": "components/fsui/fslayout/page-header-meta.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/page-header.tsx",
+          "target": "components/fsui/fslayout/page-header.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/sidebar.tsx",
+          "target": "components/fsui/fslayout/sidebar.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/store.tsx",
+          "target": "components/fsui/fslayout/store.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/theme-toggle.tsx",
+          "target": "components/fsui/fslayout/theme-toggle.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fslayout/use-condensed-header.ts",
+          "target": "components/fsui/fslayout/use-condensed-header.ts",
           "type": "registry:hook"
         }
       ],
       "dependencies": [
-        "lucide-react",
-        "next-themes",
-        "zustand"
+        "fastschema",
+        "lucide-react@^0.544.0",
+        "next-themes@^0.4.6",
+        "zustand@^5.0.8"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
@@ -596,72 +713,89 @@
       "files": [
         {
           "path": "src/fsmedia/add-url-dialog.tsx",
+          "target": "components/fsui/fsmedia/add-url-dialog.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/file-delete-dialog.tsx",
+          "target": "components/fsui/fsmedia/file-delete-dialog.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/file-details.tsx",
+          "target": "components/fsui/fsmedia/file-details.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/file-grid.tsx",
+          "target": "components/fsui/fsmedia/file-grid.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/file-list.tsx",
+          "target": "components/fsui/fsmedia/file-list.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/file-picker-modal.tsx",
+          "target": "components/fsui/fsmedia/file-picker-modal.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/file-toolbar.tsx",
+          "target": "components/fsui/fsmedia/file-toolbar.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/file-upload.tsx",
+          "target": "components/fsui/fsmedia/file-upload.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fsmedia/file-utils.tsx",
+          "target": "components/fsui/fsmedia/file-utils.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/hooks/use-file-list.tsx",
+          "target": "components/fsui/fsmedia/hooks/use-file-list.tsx",
           "type": "registry:hook"
         },
         {
           "path": "src/fsmedia/hooks/use-file-operations.ts",
+          "target": "components/fsui/fsmedia/hooks/use-file-operations.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fsmedia/hooks/use-file-picker-tab.ts",
+          "target": "components/fsui/fsmedia/hooks/use-file-picker-tab.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fsmedia/index.tsx",
+          "target": "components/fsui/fsmedia/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/media-files.tsx",
+          "target": "components/fsui/fsmedia/media-files.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/media-library.tsx",
+          "target": "components/fsui/fsmedia/media-library.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fsmedia/pagination.tsx",
-          "type": "registry:ui"
-        },
-        {
-          "path": "src/fsmedia/utils.tsx",
+          "target": "components/fsui/fsmedia/pagination.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "lucide-react",
-        "sonner"
+        "fastschema",
+        "lucide-react@^0.544.0",
+        "sonner@^2.0.7"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
@@ -685,142 +819,178 @@
       "files": [
         {
           "path": "src/fspage-content-form/changed-values.ts",
+          "target": "components/fsui/fspage-content-form/changed-values.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/content-delete-action.tsx",
+          "target": "components/fsui/fspage-content-form/content-delete-action.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/content-form-actions.tsx",
+          "target": "components/fsui/fspage-content-form/content-form-actions.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/context.tsx",
+          "target": "components/fsui/fspage-content-form/context.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/control-props.ts",
+          "target": "components/fsui/fspage-content-form/fields-v2/control-props.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-bool.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-bool.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-color-picker.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-color-picker.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-editor.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-editor.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-enum.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-enum.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-file/index.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-file/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-file/preview.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-file/preview.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-input.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-input.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-json.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-json.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-number.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-number.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-password.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-password.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-relation.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-relation.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-string.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-string.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-textarea.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-textarea.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-time.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-time.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/field-wrapper.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/field-wrapper.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/index.tsx",
+          "target": "components/fsui/fspage-content-form/fields-v2/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/fields-v2/init.ts",
+          "target": "components/fsui/fspage-content-form/fields-v2/init.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/fields-v2/registry.ts",
+          "target": "components/fsui/fspage-content-form/fields-v2/registry.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/fields-v2/validation.ts",
+          "target": "components/fsui/fspage-content-form/fields-v2/validation.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/form.tsx",
+          "target": "components/fsui/fspage-content-form/form.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/index.tsx",
+          "target": "components/fsui/fspage-content-form/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/types.ts",
+          "target": "components/fsui/fspage-content-form/types.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/use-content-form-dirty.ts",
+          "target": "components/fsui/fspage-content-form/use-content-form-dirty.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-form/use-content-form-handle.ts",
+          "target": "components/fsui/fspage-content-form/use-content-form-handle.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-form/use-create-content-form.tsx",
+          "target": "components/fsui/fspage-content-form/use-create-content-form.tsx",
           "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-form/use-publish-form-actions.ts",
+          "target": "components/fsui/fspage-content-form/use-publish-form-actions.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-form/zone.tsx",
+          "target": "components/fsui/fspage-content-form/zone.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "@tanstack/react-form",
-        "date-fns",
-        "dequal",
-        "lucide-react",
-        "react-color",
-        "sonner",
-        "zod",
-        "zustand"
+        "@tanstack/react-form@1.23.7",
+        "date-fns@^4.1.0",
+        "dequal@^2.0.3",
+        "fastschema",
+        "lucide-react@^0.544.0",
+        "react-color@^2.19.3",
+        "sonner@^2.0.7",
+        "zod@^4.6.7",
+        "zustand@^5.0.8"
+      ],
+      "devDependencies": [
+        "@types/react-color@^3.0.13"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
@@ -853,66 +1023,81 @@
       "files": [
         {
           "path": "src/fspage-content-list/boolean-cell.tsx",
+          "target": "components/fsui/fspage-content-list/boolean-cell.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-list/content-list.tsx",
+          "target": "components/fsui/fspage-content-list/content-list.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-list/hooks/use-content-list-columns.tsx",
+          "target": "components/fsui/fspage-content-list/hooks/use-content-list-columns.tsx",
           "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-list/hooks/use-relation-content-columns.tsx",
+          "target": "components/fsui/fspage-content-list/hooks/use-relation-content-columns.tsx",
           "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-list/index.tsx",
+          "target": "components/fsui/fspage-content-list/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-list/relation-badges.tsx",
+          "target": "components/fsui/fspage-content-list/relation-badges.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-list/relation-picker-list.tsx",
+          "target": "components/fsui/fspage-content-list/relation-picker-list.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-list/relation-picker.tsx",
+          "target": "components/fsui/fspage-content-list/relation-picker.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-list/relation-undo.ts",
+          "target": "components/fsui/fspage-content-list/relation-undo.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-list/row-actions.tsx",
+          "target": "components/fsui/fspage-content-list/row-actions.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-list/use-content-delete.ts",
+          "target": "components/fsui/fspage-content-list/use-content-delete.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-list/use-content-list-meta.tsx",
+          "target": "components/fsui/fspage-content-list/use-content-list-meta.tsx",
           "type": "registry:hook"
         },
         {
           "path": "src/fspage-content-list/utils.ts",
+          "target": "components/fsui/fspage-content-list/utils.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-list/uuid-cell.tsx",
+          "target": "components/fsui/fspage-content-list/uuid-cell.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "@tanstack/react-table",
-        "lucide-react",
-        "sonner",
-        "zustand"
+        "@tanstack/react-table@^8.21.3",
+        "fastschema",
+        "lucide-react@^0.544.0",
+        "sonner@^2.0.7",
+        "zustand@^5.0.8"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
@@ -935,51 +1120,63 @@
       "files": [
         {
           "path": "src/fspage-login/cli-login-client.ts",
+          "target": "components/fsui/fspage-login/cli-login-client.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-login/load-dashboard.ts",
+          "target": "components/fsui/fspage-login/load-dashboard.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-login/login-local-form.tsx",
+          "target": "components/fsui/fspage-login/login-local-form.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-login/login-otp-form.tsx",
+          "target": "components/fsui/fspage-login/login-otp-form.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-login/login-otp-request-form.tsx",
+          "target": "components/fsui/fspage-login/login-otp-request-form.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-login/login-otp-verify-form.tsx",
+          "target": "components/fsui/fspage-login/login-otp-verify-form.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-login/login-social-buttons.tsx",
+          "target": "components/fsui/fspage-login/login-social-buttons.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-login/login.tsx",
+          "target": "components/fsui/fspage-login/login.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-login/schema.ts",
+          "target": "components/fsui/fspage-login/schema.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-login/use-auth-methods.ts",
+          "target": "components/fsui/fspage-login/use-auth-methods.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fspage-login/use-countdown.ts",
+          "target": "components/fsui/fspage-login/use-countdown.ts",
           "type": "registry:hook"
         }
       ],
       "dependencies": [
-        "zod"
+        "fastschema",
+        "zod@^4.6.7"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
@@ -998,57 +1195,70 @@
       "files": [
         {
           "path": "src/fspage-roles/_components/assigned-permissions.tsx",
+          "target": "components/fsui/fspage-roles/_components/assigned-permissions.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-roles/_components/assigned-users.tsx",
+          "target": "components/fsui/fspage-roles/_components/assigned-users.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-roles/_components/global-rule-field.tsx",
+          "target": "components/fsui/fspage-roles/_components/global-rule-field.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-roles/_components/permission-item.tsx",
+          "target": "components/fsui/fspage-roles/_components/permission-item.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-roles/_components/resource-picker.tsx",
+          "target": "components/fsui/fspage-roles/_components/resource-picker.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-roles/_components/role-fields.tsx",
+          "target": "components/fsui/fspage-roles/_components/role-fields.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-roles/_components/user-item.tsx",
+          "target": "components/fsui/fspage-roles/_components/user-item.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-roles/context.tsx",
+          "target": "components/fsui/fspage-roles/context.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-roles/index.tsx",
+          "target": "components/fsui/fspage-roles/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-roles/page-edit-role.tsx",
+          "target": "components/fsui/fspage-roles/page-edit-role.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-roles/permission-value.ts",
+          "target": "components/fsui/fspage-roles/permission-value.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-roles/resource-tree.ts",
+          "target": "components/fsui/fspage-roles/resource-tree.ts",
           "type": "registry:lib"
         }
       ],
       "dependencies": [
-        "@tanstack/react-form",
-        "lucide-react",
-        "sonner"
+        "@tanstack/react-form@1.23.7",
+        "fastschema",
+        "lucide-react@^0.544.0",
+        "sonner@^2.0.7"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
@@ -1077,71 +1287,90 @@
       "files": [
         {
           "path": "src/fspage-schema-diagram/_components/diagram/constants.ts",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/constants.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/dagre-layout.ts",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/dagre-layout.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/diagram-link-context.ts",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/diagram-link-context.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/diagram-panel.tsx",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/diagram-panel.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/export-image.ts",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/export-image.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/graph-utils.ts",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/graph-utils.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/hooks/use-diagram.ts",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/hooks/use-diagram.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/hover-context.ts",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/hover-context.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/index.tsx",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/layout-utils.ts",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/layout-utils.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/schema-node.tsx",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/schema-node.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/self-relation-edge.tsx",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/self-relation-edge.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-diagram/_components/diagram/types.ts",
+          "target": "components/fsui/fspage-schema-diagram/_components/diagram/types.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-diagram/index.tsx",
+          "target": "components/fsui/fspage-schema-diagram/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-diagram/page.tsx",
+          "target": "components/fsui/fspage-schema-diagram/page.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "dagre",
-        "html-to-image",
-        "lucide-react",
-        "reactflow",
-        "sonner"
+        "dagre@^0.8.5",
+        "fastschema",
+        "html-to-image@^1.11.13",
+        "lucide-react@^0.544.0",
+        "reactflow@^11.11.4",
+        "sonner@^2.0.7"
+      ],
+      "devDependencies": [
+        "@types/dagre@^0.7.53"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
@@ -1158,199 +1387,246 @@
       "files": [
         {
           "path": "src/fspage-schema-edit/builder/fields/field-row.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/fields/field-row.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/fields/field-types-palette.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/fields/field-types-palette.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/fields/fields-list.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/fields/fields-list.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/fields/hooks.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/fields/hooks.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/fields/index.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/fields/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/form/dnd.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/form/dnd.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/form/field-handle.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/form/field-handle.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/form/hooks.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/form/hooks.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/form/index.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/form/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/form/zone.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/form/zone.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/index.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/list/available-field.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/list/available-field.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/list/hooks.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/list/hooks.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/list/index.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/list/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/builder/list/selected-field.tsx",
+          "target": "components/fsui/fspage-schema-edit/builder/list/selected-field.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/coming-soon-panel.tsx",
+          "target": "components/fsui/fspage-schema-edit/coming-soon-panel.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/common.tsx",
+          "target": "components/fsui/fspage-schema-edit/common.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/context.tsx",
+          "target": "components/fsui/fspage-schema-edit/context.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/advance.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/advance.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/database.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/database.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-renderer-settings.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-renderer-settings.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-type-enum-settings/dnd.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-type-enum-settings/dnd.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-type-enum-settings/index.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-type-enum-settings/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-type-enum-settings/item.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-type-enum-settings/item.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-type-file-settings.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-type-file-settings.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-type-relation-settings/index.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-type-relation-settings/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-type-relation-settings/relation-field-input.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-type-relation-settings/relation-field-input.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-type-relation-settings/relation-options.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-type-relation-settings/relation-options.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-type-relation-settings/relation-schema-selector.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-type-relation-settings/relation-schema-selector.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-type-relation-settings/relation-type-selector.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-type-relation-settings/relation-type-selector.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/field-type-selector.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/field-type-selector.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/general.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/general.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/hooks.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/hooks.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field/index.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/field-type-groups.ts",
+          "target": "components/fsui/fspage-schema-edit/field-type-groups.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-edit/header-bar.tsx",
+          "target": "components/fsui/fspage-schema-edit/header-bar.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/header.tsx",
+          "target": "components/fsui/fspage-schema-edit/header.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/icon-chip.tsx",
+          "target": "components/fsui/fspage-schema-edit/icon-chip.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/index.tsx",
+          "target": "components/fsui/fspage-schema-edit/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/inline-field-editor.tsx",
+          "target": "components/fsui/fspage-schema-edit/inline-field-editor.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/page.tsx",
+          "target": "components/fsui/fspage-schema-edit/page.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/pick-label-field.ts",
+          "target": "components/fsui/fspage-schema-edit/pick-label-field.ts",
           "type": "registry:lib"
         },
         {
           "path": "src/fspage-schema-edit/settings.tsx",
+          "target": "components/fsui/fspage-schema-edit/settings.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/store.tsx",
+          "target": "components/fsui/fspage-schema-edit/store.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/view-settings/form-view-selector.tsx",
+          "target": "components/fsui/fspage-schema-edit/view-settings/form-view-selector.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-schema-edit/view-settings/list-view-selector.tsx",
+          "target": "components/fsui/fspage-schema-edit/view-settings/list-view-selector.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "@dnd-kit/core",
-        "@dnd-kit/modifiers",
-        "@dnd-kit/sortable",
-        "@dnd-kit/utilities",
-        "@tanstack/react-form",
-        "@tanstack/react-store",
-        "dequal",
-        "lucide-react",
-        "sonner"
+        "@dnd-kit/core@^6.3.1",
+        "@dnd-kit/modifiers@^9.0.0",
+        "@dnd-kit/sortable@^10.0.0",
+        "@dnd-kit/utilities@^3.2.2",
+        "@tanstack/react-form@1.23.7",
+        "@tanstack/react-store@0.8.0",
+        "dequal@^2.0.3",
+        "fastschema",
+        "lucide-react@^0.544.0",
+        "sonner@^2.0.7"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
@@ -1383,40 +1659,49 @@
       "files": [
         {
           "path": "src/fspage-users/_components/access-roles.tsx",
+          "target": "components/fsui/fspage-users/_components/access-roles.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-users/_components/account-info.tsx",
+          "target": "components/fsui/fspage-users/_components/account-info.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-users/_components/custom-fields.tsx",
+          "target": "components/fsui/fspage-users/_components/custom-fields.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-users/_components/oauth-provider.tsx",
+          "target": "components/fsui/fspage-users/_components/oauth-provider.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-users/_components/personal-details.tsx",
+          "target": "components/fsui/fspage-users/_components/personal-details.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-users/_components/profile-image.tsx",
+          "target": "components/fsui/fspage-users/_components/profile-image.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-users/index.tsx",
+          "target": "components/fsui/fspage-users/index.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fspage-users/page-edit-user.tsx",
+          "target": "components/fsui/fspage-users/page-edit-user.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "@tanstack/react-form",
-        "lucide-react"
+        "@tanstack/react-form@1.23.7",
+        "fastschema",
+        "lucide-react@^0.544.0"
       ],
       "registryDependencies": [
         "@fastschema/fspage-content-form",
@@ -1435,52 +1720,64 @@
       "files": [
         {
           "path": "src/fstable/column-header.tsx",
+          "target": "components/fsui/fstable/column-header.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fstable/common.tsx",
+          "target": "components/fsui/fstable/common.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fstable/fstable.tsx",
+          "target": "components/fsui/fstable/fstable.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fstable/pagination.tsx",
+          "target": "components/fsui/fstable/pagination.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fstable/table-empty-state.tsx",
+          "target": "components/fsui/fstable/table-empty-state.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fstable/table-selection-bar.tsx",
+          "target": "components/fsui/fstable/table-selection-bar.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fstable/table-skeleton.tsx",
+          "target": "components/fsui/fstable/table-skeleton.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fstable/timestamp-cell.tsx",
+          "target": "components/fsui/fstable/timestamp-cell.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fstable/toolbar.tsx",
+          "target": "components/fsui/fstable/toolbar.tsx",
           "type": "registry:ui"
         },
         {
           "path": "src/fstable/use-fstable.ts",
+          "target": "components/fsui/fstable/use-fstable.ts",
           "type": "registry:hook"
         },
         {
           "path": "src/fstable/view-options.tsx",
+          "target": "components/fsui/fstable/view-options.tsx",
           "type": "registry:ui"
         }
       ],
       "dependencies": [
-        "@tanstack/react-table",
-        "lucide-react"
+        "@tanstack/react-table@^8.21.3",
+        "fastschema",
+        "lucide-react@^0.544.0"
       ],
       "registryDependencies": [
         "@fastschema/fscommon",
