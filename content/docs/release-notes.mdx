@@ -9,7 +9,7 @@ This version has security fixes in the JavaScript engine of the plugins. Please 
 
 - **Email address:** users can change their own email address on the account page of the dashboard, if the server can send emails. The mail to the new address leads to the page `/confirm-email` of the dashboard.
 - **Changed:** `/auth/local/email/confirm`, the old address in this mail, was not served by FastSchema. If your app or your proxy serves it, set `email_change_url`. See [Configuration](/docs/configuration#auth).
-- **Plugins:** `APP_PLUGIN_TIMEOUT` stops plugin functions that run too long. There is no limit by default. A deep recursion is a normal JavaScript error now, and calls that fail do not keep memory. See [Execution Time](/docs/plugins/rules#execution-time).
+- **Plugins:** `APP_PLUGIN_TIMEOUT` stops plugin functions that run too long. There is no limit by default. A deep recursion is a normal JavaScript error now, and calls that fail do not keep memory. JavaScript can use at most 1 MiB of stack, so test your plugins before you upgrade a production server. See [Execution Time](/docs/plugins/rules#execution-time).
 - **Files:** handlers that return a file can send files with `%` or `#` in the name. The error for a missing file does not show its path.
 - **Dependencies:** updates for the server and the dashboard that fix known vulnerabilities.
 
