@@ -543,14 +543,14 @@ https://cms.example.com/api/auth/corp/callback
 
 The dashboard then has a button "Login with Example Inc.". The steps of the login are the same as [above](#social--oauth-login), and it also works for the [CLI login](#cli--native-app-login-rfc-8252). FastSchema uses the authorization code flow with PKCE (S256) and a nonce.
 
-You can add several providers. The name can have lower case letters, digits and `-`, and must not be one of another provider or route, such as `google`, `local` or `cli`. Do not change the name later, because the accounts belong to it.
+You can add several providers. The name can have lower case letters, digits and `-`, and must not be one of another provider or route, such as `google`, `local` or `cli`. Do not change the name later, and do not use it for another provider, because the accounts belong to it.
 
 ### Settings
 
 | Setting | Default | Description |
 | --- | --- | --- |
 | `type` | | Must be `oidc` |
-| `issuer` | | The issuer, exactly as the provider writes it in `<issuer>/.well-known/openid-configuration`, also with or without a `/` at the end |
+| `issuer` | | The issuer, exactly as the provider writes it in `<issuer>/.well-known/openid-configuration`, also with or without a `/` at the end. At most 255 characters |
 | `client_id` | | The ID of the client at the provider |
 | `client_secret` | _(empty)_ | The secret of the client. Leave it out for a public client |
 | `label` | the name | The name on the button of the login page |
@@ -561,6 +561,7 @@ You can add several providers. The name can have lower case letters, digits and 
 | `picture_claim` | `picture` | The claim with the URL of the picture |
 | `native_client_ids` | _(empty)_ | IDs of other clients whose [ID tokens](#id-tokens-of-native-apps) are accepted |
 | `assume_email_verified` | `false` | Use the email if the provider does not tell whether it is verified, see [below](#emails-and-accounts) |
+| `previous_issuer` | _(empty)_ | An earlier address of the same provider, see [below](#a-new-address-of-the-provider) |
 | `allow_http` | `false` | Permit a provider without TLS. `http://localhost` works without it |
 
 The server does not start if a setting is wrong or unknown. It starts if the provider cannot be reached, and asks for its addresses at the first login. They are then kept until the server restarts.
@@ -647,16 +648,38 @@ The first login creates an account with the default role. The [registration poli
 
 - **An account is found by the name of the provider and the ID of the user there (`sub`), never by the email.** If another account already has the email, the login is refused with `401`. This keeps someone with the same email at another provider out of the account.
 - **The email is only stored if the provider says that it is verified** (`email_verified` is `true`). Otherwise the account has no email. This also decides about `AUTH_ADMIN_EMAILS` and `allowed_email_domains`: an email that is not verified never matches them.
-- **The username** is the one of the provider. If there is none, or if it looks like an email that is not the verified one, the email is used, or else the name of the provider with the ID. If the username is taken, the account gets the name of the provider with the ID.
+- **The username** is the one of the provider. If there is none, or if it looks like an email that is not the verified one, the email is used, or else the name of the provider with the ID. If the username is taken or one of `reserved_usernames`, the account gets the name of the provider with the ID.
 - If the ID token has no email, FastSchema asks the UserInfo endpoint of the provider.
 
 <Callout type="warn" title="assume_email_verified">
 
-Some providers never send `email_verified`, for example Microsoft Entra ID. With `assume_email_verified` their emails are used. Only turn it on if the users cannot choose their email at the provider themselves. Otherwise anyone can take an email of `AUTH_ADMIN_EMAILS` and become an administrator. A provider that answers `false` is always believed.
+Some providers never send `email_verified`, for example Microsoft Entra ID. With `assume_email_verified` their emails are used. Only turn it on if the users cannot choose their email at the provider themselves. Otherwise anyone can take an email of `AUTH_ADMIN_EMAILS` and become an administrator. Anyone can also create an account with the email of somebody else. If the [login with a code by email](#passwordless-authentication-otp) is on, the owner of the address later gets into this account, which the other person can still use. A provider that answers `false` is always believed.
 
 </Callout>
 
-Each account also stores the issuer in the field `provider_issuer`. If you change `issuer` under the same name, the accounts of the old one are refused, and the log tells it, because the same ID can be another person there. If it is the same provider with a new address, set `provider_issuer` of these users to the new issuer.
+### A new address of the provider
+
+The first login stores the `issuer` for the name of the provider. If you change `issuer` later, all logins with this name are refused with `401`, and the log tells both issuers. The same ID (`sub`) can be another person at another provider, who would get into the account.
+
+If it is the same provider with a new address, name the old one:
+
+```json
+{
+  "type": "oidc",
+  "issuer": "https://id.example.com/realms/main",
+  "previous_issuer": "https://login.example.com/realms/main"
+}
+```
+
+The next login replaces the stored issuer, and the log has a warning about it. The setting only works if it is equal to the stored issuer. After that it has no effect, so it can stay, but it is better to remove it. An instance that still has the old `issuer` refuses logins from then on. To go back, swap the two values.
+
+<Callout type="warn" title="previous_issuer">
+
+Only use it if every user has the same ID at both addresses, for example after a move to another domain. Never use it to change to another provider, or to a new realm or tenant. Someone there with the ID of another user gets the account of that user, also the one of an administrator. For another provider, add an entry with a new name.
+
+</Callout>
+
+Logins are also refused if there are already accounts with the name of the provider before its first login, for example of a provider with this name in your own Go code. Use another name then.
 
 ### ID tokens of native apps
 
@@ -686,6 +709,7 @@ The answer of a failed login does not tell the reason. It is in the log of the s
 | The account has no email, or the admin role of `AUTH_ADMIN_EMAILS` is missing | The provider does not send `email_verified` as `true`, or the scope `email` is missing. |
 | `Your account has no access to the dashboard` | New accounts have the default role. Give the user another one, or use `AUTH_ADMIN_EMAILS` for the first administrator. |
 | `Looks like you already have an account with this email` | Another account has the email, for example a local one. Accounts are not connected. |
+| `Login with this provider is not possible` (`401`) | The `issuer` has changed, or there were accounts with this name before. See [above](#a-new-address-of-the-provider). |
 | Logins with Microsoft Entra ID answer `503` | The issuer must be the one of your tenant, `https://login.microsoftonline.com/<tenant-id>/v2.0`. The addresses with `common` or `organizations` do not work. |
 | The certificate of the provider is refused | Add your own certificate authority to the system of the server. On Linux, `SSL_CERT_FILE` can also name the file. |
 
@@ -695,7 +719,9 @@ The answer of a failed login does not tell the reason. It is in the log of the s
 - A logout ends the session in FastSchema only, not at the provider. A user who is locked at the provider stays logged in here. Deactivate the user in FastSchema, too.
 - The refresh tokens of the provider are not used, and SAML is not supported.
 - Some providers give a user another ID for each client. A new client then means new accounts.
-- With `DB_MIGRATION_MODE=manual`, run `fastschema migration up` after the update. Until then, logins with OpenID Connect fail.
+- If a login fails after the provider sent the user back, the browser shows the answer of the API as JSON and not the login page.
+- The issuers are stored in the new table `_auth_issuers`. With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) before you use OpenID Connect. Until then, these logins answer `503`. Everything else works.
+- The names `_auth_issuer` and `_auth_issuers` are reserved. An app that has its own schema `_auth_issuer`, or a schema or a relation with the table `_auth_issuers`, does not start. Rename them before you update.
 
 ---
 
