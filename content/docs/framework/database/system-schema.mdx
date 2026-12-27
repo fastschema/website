@@ -604,6 +604,63 @@ type Blog struct {
 </Tab>
 </Tabs>
 
+### Customize with tag `fs.validation`
+
+`fs.validation` tag is used to define the [validation rules](/docs/concepts#validation-rules) for the values of the field.
+
+The value of `fs.validation` tag must meet the following criteria:
+
+- A valid [HJSON](https://github.com/hjson/hjson-go) string.
+- Represent the `*schema.FieldValidation` type.
+
+**Example:**
+
+<Tabs items={["Go Struct","Output Schema"]}>
+<Tab value="Go Struct">
+
+```go
+type Product struct {
+  Name  string  `json:"name" fs.validation:"{'max_length':80,'not_empty':true}"`
+  Price float64 `json:"price" fs.validation:"{'min':0,'max':10.5}"`
+}
+```
+
+</Tab>
+<Tab value="Output Schema">
+
+```json
+{
+  "name": "product",
+  "namespace": "products",
+  "label_field": "name",
+  "fields": [
+    {
+      "type": "string",
+      "name": "name",
+      "label": "Name",
+      "validation": {
+        "max_length": 80,
+        "not_empty": true
+      }
+    },
+    {
+      "type": "float64",
+      "name": "price",
+      "label": "Price",
+      "validation": {
+        "min": 0,
+        "max": 10.5
+      }
+    }
+  ]
+}
+```
+
+</Tab>
+</Tabs>
+
+Both the tag and HJSON read a backslash as an escape, so a pattern needs `\\\\d` for `\d`. A class such as `[0-9]` is easier to read.
+
 ### Customize with tag `fs.db`
 
 `fs.db` tag is used to define the database properties for the field.

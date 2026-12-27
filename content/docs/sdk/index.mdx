@@ -219,6 +219,24 @@ const updated = await fs.schema("tag").update(id, {
 });
 ```
 
+### Refused values
+
+If a create or an update breaks the [validation rules](/docs/concepts#validation-rules) of the schema, the error has the code `VALIDATION_FAILED`. `getInvalidFields()` returns the fields to correct, or an empty list for any other error:
+
+```typescript
+import { getInvalidFields } from "fastschema";
+
+try {
+  await fs.schema("tag").create({ name: "" });
+} catch (error) {
+  for (const { field, rule, message } of getInvalidFields(error)) {
+    console.log(field, rule, message);
+  }
+}
+```
+
+`checkFieldRules(field, value)` checks a value before it is sent. Patterns that JavaScript cannot check are left to the server.
+
 ### Delete content
 
 ```typescript

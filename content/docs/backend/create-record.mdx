@@ -67,3 +67,26 @@ The request body is a JSON object with the schema fields as keys and their value
 - The `priority` field is a simple integer value.
 - The `category` field is a `o2m` relation field and we are going to attach the category with the specified UUID to the post.
 - The `tags` field is a `m2m` relation field and we are going to attach multiple tags with the specified UUIDs to the post.
+
+## Validation
+
+If a value breaks the [validation rules](/docs/concepts#validation-rules) of its field, the record is not created. The answer has the status `422`, the code `VALIDATION_FAILED` and all fields that have to be corrected:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Name must have at most 80 characters",
+    "data": {
+      "fields": [
+        {
+          "field": "name",
+          "rule": "max_length",
+          "message": "Name must have at most 80 characters",
+          "params": { "max_length": 80 }
+        }
+      ]
+    }
+  }
+}
+```
