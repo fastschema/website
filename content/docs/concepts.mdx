@@ -297,7 +297,11 @@ These values are not checked:
 
 - records that already exist. New rules change neither the table nor its records. An old record that breaks a rule can still be updated, as long as the update does not contain this field.
 - fields that a create or an update does not contain, and values that a `setter` creates.
-- raw SQL, and [`$expr`](/docs/framework/database/mutation) in the code of your application.
+- raw SQL, and [`$expr`](/docs/framework/database/mutation) in the code of your application. An update with `$expr` and `$add` for the same field fails if the field has rules.
+
+The API cannot change the rules of a [system field](#field), such as `email` of the schema `user`. It answers with the status `400`. Add the field with its rules to the schema file instead. Repeat its `unique`, `optional`, `sortable`, `filterable`, `immutable` and `multiple` there: the file replaces them also if they are missing.
+
+A browser rounds integers beyond 9007199254740991, so a schema with such a `min` or `max` cannot be saved in the dashboard. Change it in the schema file or with the API.
 
 Mistakes in the rules, such as a `min` that is greater than `max`, are [errors of the schema](/docs/error-codes#field--field-level-errors).
 
