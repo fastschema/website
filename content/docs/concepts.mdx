@@ -288,6 +288,7 @@ All rules are optional:
 - A `string` field that is not optional accepts an empty text. Use `not_empty` to refuse it.
 - The value of a rich text field is HTML, so its tags count for the length.
 - A field with rules only accepts values that the rules can check: a number for a number field, a text for a text field.
+- The `default` of a field has to follow its rules too. Otherwise the schema is refused, because the database would give this value to new records. Write the default of a text field as a text: `"1000000"`, not `1000000`. The default of a field with a `setter` is not checked, because the database stores it without the `setter`.
 
 ### When rules are checked
 
@@ -301,9 +302,9 @@ These values are not checked:
 
 The API cannot change the rules of a [system field](#field), such as `email` of the schema `user`. It answers with the status `400`. Add the field with its rules to the schema file instead. Repeat its `unique`, `optional`, `sortable`, `filterable`, `immutable` and `multiple` there: the file replaces them also if they are missing.
 
-A browser rounds integers beyond 9007199254740991, so a schema with such a `min` or `max` cannot be saved in the dashboard. Change it in the schema file or with the API.
+A browser rounds integers beyond 9007199254740991, so a schema with such a `min` or `max` for an integer field cannot be saved in the dashboard. Change it in the schema file or with the API. Float fields do not have this limit.
 
-Mistakes in the rules, such as a `min` that is greater than `max`, are [errors of the schema](/docs/error-codes#field--field-level-errors).
+Mistakes in the rules, such as a `min` that is greater than `max` or a rule with an unknown name, are [errors of the schema](/docs/error-codes#field--field-level-errors). The API refuses the schema with the status `422`. If the mistake is in a schema file, the application does not start and the error names the schema and the field.
 
 ### Errors
 

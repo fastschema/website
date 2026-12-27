@@ -116,6 +116,8 @@ Frontend / API consumers should:
 | `field.validation.number_invalid` | `min` or `max` is not a number |
 | `field.validation.range_invalid` | `min_length` is greater than `max_length`, or `min` is greater than `max` |
 | `field.validation.pattern_invalid` | `pattern` is not a valid RE2 expression or has more than 1000 bytes |
+| `field.validation.rule_unknown` | `validation` has a key that is not a rule, for example `minLength` instead of `min_length` |
+| `field.validation.default_invalid` | the `default` of the field breaks its own rules |
 
 ### `relation.*` — cross-schema / FK errors
 
