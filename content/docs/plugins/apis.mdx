@@ -128,3 +128,17 @@ The database client object provides methods to perform transaction operations on
 - `Tx`: The `Tx` method is used to start a new transaction. It returns a new database client object that represents the transaction.
 - `Commit`: The `Commit` method is used to commit the transaction.
 - `Rollback`: The `Rollback` method is used to rollback the transaction.
+
+## $files
+
+`$files()` returns the URLs of files. For a [private file](/docs/framework/storage#private-files), this is a link that works for a short time.
+
+```js
+// Opens the file
+const url = $files().URL(id);
+
+// Saves the file instead
+const download = $files().URL(id, { download: true });
+```
+
+`$files()` does not check permissions. Everybody who gets the link can open the file, so check first that the user may read it. Do not save the link in the database.

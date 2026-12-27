@@ -48,8 +48,9 @@ type Disk interface {
 
 ```go
 type StorageConfig struct {
-	DefaultDisk string        `json:"default_disk"`
-	Disks       []*DiskConfig `json:"disks"`
+	DefaultDisk  string        `json:"default_disk"`
+	Disks        []*DiskConfig `json:"disks"`
+	LinkLifetime int           `json:"link_lifetime"`
 }
 ```
 
@@ -70,6 +71,8 @@ type DiskConfig struct {
 	AccessKeyID     string        `json:"access_key_id"`
 	SecretAccessKey string        `json:"secret_access_key"`
 	ACL             string        `json:"acl"`
+	Private         bool          `json:"private"`
+	Proxy           bool          `json:"proxy"`
 }
 ```
 
@@ -135,6 +138,155 @@ The answer lists the stored files in `success`, and the others with a reason in 
 ```
 
 Files that browsers display as pages, such as HTML and SVG, are refused, because their scripts could use the account of another user. If such a file is already on a local disk, browsers download it instead of displaying it.
+
+## Private files
+
+By default, everybody who knows the URL of a file can open it. The files of a disk with `"private": true` have no public URL. Whoever may read the record of a file in the content API gets a link that works for a short time.
+
+<Tabs items={["Local","S3"]}>
+<Tab value="Local">
+
+```json
+{
+  "default_disk": "public",
+  "disks": [
+    {
+      "name": "public",
+      "driver": "local",
+      "root": "./public",
+      "public_path": "/files",
+      "base_url": "http://localhost:8000/files"
+    },
+    {
+      "name": "documents",
+      "driver": "local",
+      "root": "./documents",
+      "private": true
+    }
+  ]
+}
+```
+
+A private disk can not have a `public_path`, and its directory can not be inside the directory of a disk that has one. The app does not start with such a configuration. FastSchema does not open a symbolic link that leads out of the directory of the disk.
+
+</Tab>
+<Tab value="S3">
+
+```json
+{
+  "default_disk": "public",
+  "disks": [
+    {
+      "name": "public",
+      "driver": "local",
+      "root": "./public",
+      "public_path": "/files",
+      "base_url": "http://localhost:8000/files"
+    },
+    {
+      "name": "documents",
+      "driver": "s3",
+      "root": "/documents",
+      "provider": "AWS",
+      "region": "eu-central-1",
+      "bucket": "my-private-bucket",
+      "access_key_id": "...",
+      "secret_access_key": "...",
+      "private": true
+    }
+  ]
+}
+```
+
+FastSchema sends no ACL to the store for a private disk. An `acl` that makes files public, such as `public-read`, is an error at startup.
+
+</Tab>
+</Tabs>
+
+<Callout type="warn" title="Check the bucket">
+
+FastSchema can not see who else may read a bucket. Before you save private files in it, check these points:
+
+- Use a bucket of its own, not one that also has public files. A policy of the bucket must not allow everybody to read it.
+- Turn on the option of the store that blocks public access, such as "Block all public access" of Amazon S3.
+- No CDN and no website publishes the bucket.
+- Open a file without a link, `https://<endpoint>/<bucket>/<path>`. The answer must be an error.
+- The access key only needs to read, write and delete the objects of this bucket.
+
+</Callout>
+
+A disk that already has files can become private, but the URLs that people know can stay in the caches of browsers and of a CDN. Files that were public should be seen as known.
+
+### Uploading a private file
+
+Add the name of the disk to the URL of the upload:
+
+```bash
+curl -X POST "http://localhost:8000/api/file/upload?disk=documents" \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@contract.pdf"
+```
+
+`disk` can be the default disk or a private disk. Every other name gives the error `422`. Without `disk`, the file is saved on the default disk. The default disk can be private, too.
+
+`GET /api/file/disks` returns the names of the private disks to users with the permission `api.file.upload`:
+
+```json
+{ "data": { "private": ["documents"], "default_private": false } }
+```
+
+A [rule](/docs/backend/access-control) of the permission `api.file.upload` can read the name with `$context.Arg("disk")`.
+
+If a private disk is configured, the media library of the dashboard asks if new files are private. It marks private files, and it does not insert them into a rich text, because readers would not see them after the link has expired.
+
+### Links
+
+In the answers of the content API and of an upload, `url` is a signed link:
+
+```text
+http://localhost:8000/api/file/content/0198c0de-5c0a-7d5e-9a3b-6f1f2f0c1a11?expires=1800000000&signature=...
+```
+
+- A link works for 10 minutes. Change it with `link_lifetime` in `STORAGE`, or with the variable `STORAGE_LINK_LIFETIME`, in seconds. The maximum is 7 days. A link can end up to a quarter earlier, because all links of this time are equal, so that browsers can use their cache.
+- Everybody who has a link can open the file until the link expires, without a login. This also applies to a user who loses the permission. A link can not be withdrawn, but it stops to work when the file is deleted or in the trash. Use a short time for sensitive files.
+- Do not save a link. Save the ID of the file, and read the record again to get a new link.
+- A link that has expired or was changed gives the error `403`. A deleted file gives `404`.
+- Add `&download=1` to save the file instead of opening it.
+- Links are signed with a key made from `APP_KEY`. All instances of the app need the same `APP_KEY`. If you change it, the old links stop to work.
+- `APP_BASE_URL` must be the address that clients use.
+
+Browsers display only images, audio, video, plain text and PDF files. They save all other files.
+
+### Who gets a link
+
+A link is in every answer of the content API that contains the file, also if the file is loaded through a relation, such as the attachments of a post. A role needs `api.content.file.list` or `api.content.file.detail` in both cases. If guests have one of these permissions, everybody gets links to private files.
+
+A rule that limits the list of files to the own files does not apply to files that are loaded through a relation of another schema. Limit that schema, too.
+
+Realtime events and the audit log contain the record without `url`. A client that gets an event reads the record with the content API to get a link. Hooks and plugins that read files from the database get no `url` either. They ask for one:
+
+```go
+file, err := db.Builder[*fs.File](app.DB()).Where(db.EQ("id", id)).First(ctx)
+link, err := app.FileURL(file, false) // true to save the file instead of opening it
+```
+
+```js
+const link = $files().URL(id, { download: true });
+```
+
+`app.Disk("documents").URL(path)` returns an empty text for a private disk.
+
+### How files are sent
+
+| Disk | Answer of a link |
+| --- | --- |
+| Local | FastSchema sends the file. It supports `Range`, `ETag` and `Last-Modified`. |
+| S3 | FastSchema checks the link and redirects to a presigned URL of the store that works for one minute. The store sends the file. |
+| S3 with `"proxy": true` | FastSchema reads the file from the store and sends it. |
+
+A list of files sends no request to the store. FastSchema sends one request to the store when somebody opens a link, to check that the file exists. Use `proxy` if clients can not reach the store, for example because it is in a private network. All data then goes through the app.
+
+If JavaScript in a browser reads a private file of an S3 disk with `fetch`, the bucket needs a CORS rule for the address of the page.
 
 ## Usage
 

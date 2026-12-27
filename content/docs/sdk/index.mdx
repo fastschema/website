@@ -220,6 +220,24 @@ const result = await fs.file().upload(files);
 Nodejs version before 20 does not support the `File` object.
 You can use package `@web-std/file` to create a `File` object.
 
+### Private files
+
+If the server has a disk for [private files](/docs/framework/storage#private-files), the option `disk` stores the files there. The URL of a private file works only for a short time, so save the ID of the file and ask for a new link when you need one.
+
+```typescript
+import { isPrivateFileURL, toDownloadURL } from "fastschema";
+
+const { private: disks } = await fs.file().disks();
+const { success } = await fs.file().upload(files, { disk: disks[0] });
+
+const url = await fs.file().getURL(success[0].id);
+console.log(isPrivateFileURL(url)); // true
+const download = toDownloadURL(url); // saves the file instead of opening it
+```
+
+- `disks()` needs the permission `api.file.upload`. It returns the names of the private disks in `private`, and `default_private`, which is `true` if the default disk is private.
+- `getURL(id)` reads the record of the file, so the user needs the permission `api.content.file.detail`.
+
 ## Realtime Updates
 
 FastSchema provides a way to listen to events in real-time.
