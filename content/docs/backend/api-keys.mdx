@@ -31,7 +31,7 @@ GET /api/content/post HTTP/1.1
 Authorization: Bearer fsk_k3v9x2m7q4ab_4mZ0...
 ```
 
-The header `X-Auth-Token` works as well. [Websockets](/docs/backend/realtime-updates#authentication) also accept the key in `Sec-WebSocket-Protocol`. A key in a cookie or in the URL is not accepted.
+The header `X-Auth-Token` works as well. [Websockets](/docs/backend/realtime-updates#authentication) also accept the key in `Sec-WebSocket-Protocol`. A key in a cookie or in the URL is not accepted, and a key in `Authorization` with another scheme than `Bearer` is refused with `401`.
 
 If a request has a key, the server uses only the key and ignores the cookie of a user.
 
@@ -91,7 +91,9 @@ This applies immediately on the server that revokes the key. If you run more tha
 
 The activity log shows who created and revoked a key. Changes that are made with a key have the actor type `api_key` and the ID of the key. The **Activity** page can filter them, and the menu of a key leads to its changes.
 
-The hash of a key is never written to the activity log, whatever `AUDIT_REDACT_FIELDS` contains.
+The entries about a key show its name, its public part `key_id`, the IDs of its roles, the user who created or revoked it, the times of the creation, the expiry and the revocation, and the IP address of the request. They never contain the key or its hash, whatever `AUDIT_REDACT_FIELDS` contains.
+
+Everyone with the permission `api.tool.activity` can read these entries, like the changes of all other schemas, although only root users can list the keys. Give this permission with care, also to keys.
 
 The list of keys shows when and from which IP address a key was used. It is updated every 5 minutes at most.
 
@@ -103,6 +105,8 @@ The list of keys shows when and from which IP address a key was used. It is upda
 | `AUTH_API_KEY_MAX_LIFETIME` | `365` | The most days until a new key expires. It does not change existing keys |
 
 The keys are stored in the new table `_api_keys`. With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) before you use keys.
+
+The names `_api_key` and `_api_keys` are reserved. An app that has its own schema `_api_key`, or a schema or a relation with the table `_api_keys`, does not start. Rename them before you update.
 
 ## API
 
@@ -178,7 +182,7 @@ Content-Type: application/json
 - `role_ids` has 1 to 50 roles that are not root roles.
 - `expires_at` is optional. By default, the key expires after 90 days.
 
-The answer has the fields of the list and, only this time, the `key` itself. Values that are not valid return `422`.
+The answer has the fields of the list and, only this time, the `key` itself. Values that are not valid return `422`. A body that cannot be read returns `400`, for example if a role ID is not a UUID or `expires_at` is not a time.
 
 ### Revoke a key
 
