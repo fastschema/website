@@ -113,7 +113,7 @@ A function can run as long as it needs by default. An endless loop then keeps th
 APP_PLUGIN_TIMEOUT=30
 ```
 
-- The limit applies to resource handlers and hooks. `Config` and `Init` have no limit, but the app waits at most 60 seconds for an [async `Init`](/docs/plugins/initialization#async-init).
+- The limit applies to resource handlers and hooks. [Jobs](/docs/plugins/jobs) have a limit of their own. `Config` and `Init` have no limit, but the app waits at most 60 seconds for an [async `Init`](/docs/plugins/initialization#async-init).
 - A stopped function fails with the error `interrupted`.
 - The time of database queries counts. A running query is not cancelled, the function stops when the query returns.
 - For an `async` function, the limit applies to the code before the first `await`, and again to the rest.
@@ -156,7 +156,7 @@ If such a hook waits 5 seconds for an API:
 So call an API in a hook only if the change depends on the answer, and set a short `timeout`. In all other cases:
 
 - Call the API in a resource handler, before or after the change and outside of a transaction.
-- Or save what has to be done in a schema of your own, and do it later in a resource that a scheduler calls.
+- Or save what has to be done in a schema of your own, and do it later in a [job](/docs/plugins/jobs).
 
 ```js
 const pay = async ctx => {

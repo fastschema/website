@@ -60,6 +60,8 @@ export interface FsAppConfig {
 
   AddSchemas(...schemas: SchemaRawData[]): void;
 
+  AddJob(options: FsJobOptions): void;
+
   OnPreResolve(...hooks: _FsResolveHook[]): void;
   OnPostResolve(...hooks: _FsResolveHook[]): void;
 
@@ -190,6 +192,16 @@ export interface FieldValidation {
 
 </Tab>
 </Tabs>
+
+## Add Jobs
+
+A [job](/docs/plugins/jobs) is a function that runs on a schedule:
+
+```js title="plugin.js"
+const Config = config => {
+  config.AddJob({ name: 'delete-drafts', schedule: '30 3 * * *', run: deleteDrafts });
+}
+```
 
 ## Add Hooks
 

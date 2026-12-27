@@ -325,6 +325,20 @@ for (const { id } of failed.items) {
 
 The other methods are `list()`, `update()`, `delete()`, `rotate()` and `delivery()`. To verify the messages in your program, use a library of [Standard Webhooks](/docs/backend/webhooks#verify-a-message).
 
+## Jobs
+
+A signed in user with a root role can see the [jobs](/docs/plugins/jobs) of the plugins and start one now:
+
+```ts
+const { items } = await fs.jobs().list();
+for (const { plugin, name, state, next_run_at } of items) {
+  console.log(plugin, name, state, next_run_at);
+}
+
+// Does not wait for the end. Fails with the status 409 if the job runs already.
+await fs.jobs().run('cleanup', 'delete-drafts');
+```
+
 ## Realtime Updates
 
 FastSchema provides a way to listen to events in real-time.
