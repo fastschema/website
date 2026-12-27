@@ -96,6 +96,28 @@ A resource, a plugin or a public file of your app at one of these addresses is u
 
 </Callout>
 
+<Callout type="warn" title="Middlewares of your app">
+
+[Middlewares](/docs/framework/application#addmiddlewares) run before the health checks. One that rejects guests also rejects the checks. With the example for Kubernetes, the container is then restarted again and again. A token does not help, because it is ignored at these addresses if your app has nothing of its own there. A middleware that reads the database makes `/health/live` depend on it.
+
+Such a middleware has to skip both addresses:
+
+```go
+app.AddMiddlewares(func(c fs.Context) error {
+	if request, ok := c.(interface{ Path() string }); ok {
+		switch request.Path() {
+		case "/health/live", "/health/ready":
+			return c.Next()
+		}
+	}
+
+	// ...
+	return c.Next()
+})
+```
+
+</Callout>
+
 ### Docker Compose
 
 The image contains `wget`. Services that need the app can wait until it is ready:
