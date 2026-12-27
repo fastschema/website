@@ -46,6 +46,46 @@ await fs.auth().login({
 await fs.init();
 ```
 
+## API keys
+
+A program can use an [API key](/docs/backend/api-keys) instead of a login:
+
+```typescript
+const fs = new FastSchema("https://myapp.ltd", {
+  apiKey: process.env.FASTSCHEMA_API_KEY,
+});
+await fs.init();
+```
+
+<Callout type="warn">
+
+Only use a key in code that runs on a server or in a script. In a browser, everyone who opens the
+page can read it.
+
+</Callout>
+
+- `init()` loads the schemas, for which a role of the key needs the permission `api.config`. An
+  error is in `fs.state().error`. Without `init()`, `fs.schema("post")` can still read and write
+  records.
+- A key has no account, so `fs.state().authUser` is empty, and the methods of `fs.auth()` and
+  `fs.file().registerURL()` do not work.
+- `apiKey` cannot be combined with `authStore` or `request`.
+
+A signed in user with a root role can manage the keys:
+
+```typescript
+const { items, max_lifetime } = await fs.apiKeys().list({ page: 1, limit: 20 });
+
+const created = await fs.apiKeys().create({
+  name: "Nightly import",
+  role_ids: [roleId],
+  expires_at: new Date("2027-04-10"), // Optional, 90 days by default
+});
+console.log(created.key); // Only this answer contains the key
+
+await fs.apiKeys().revoke(created.id);
+```
+
 ## Expired sessions
 
 When the server has refresh tokens enabled, the SDK renews the access token on its own: a request
