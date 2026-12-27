@@ -503,7 +503,7 @@ See the [Hooks](/docs/framework/hooks/#onpreuserregister) reference for more det
 
 ## Social / OAuth Login
 
-Social providers (GitHub, Google, ...) are configured under `AUTH` (`enabled_providers` + per-provider `client_id`/`client_secret`). The dashboard renders a button per enabled provider; the enabled set is exposed by `GET /api/auth/methods` (`{ "providers": [...], "local": bool, "otp": bool }`, names only, never secrets). `providers` lists social providers only (the internal `local` entry is never included); `local` tells the dashboard whether to show the username/password form.
+Social providers (GitHub, Google, ...) are configured under `AUTH` (`enabled_providers` + per-provider `client_id`/`client_secret`). The dashboard renders a button per enabled provider; the enabled set is exposed by `GET /api/auth/methods` (`{ "providers": [...], "local": bool, "otp": bool }`, names only, never secrets). `provider_labels` has the names for the buttons of the [OpenID Connect](#openid-connect) providers. `providers` lists social providers only (the internal `local` entry is never included); `local` tells the dashboard whether to show the username/password form.
 
 Flow (browser):
 
@@ -513,6 +513,189 @@ Flow (browser):
 4. The dashboard reads the code and calls `auth().exchange(code)` (`POST /api/auth/exchange`), receiving the token over a direct request and persisting it through the SDK auth store. Where the token lives (cookie, localStorage, ...) is the SDK's concern, not the server's.
 
 Because the token is delivered through the one-time code rather than a server-set cookie, the storage mechanism stays pluggable on the client. The state cookie set in step 1 is a transient CSRF binding (not the token); it is matched on the callback and lapses by its short TTL.
+
+---
+
+## OpenID Connect
+
+Users can log in with any provider that supports [OpenID Connect](https://openid.net/developers/how-connect-works/), such as Keycloak, Ory Hydra, Authentik, Zitadel, Auth0, Okta or Microsoft Entra ID. Each provider is an entry in `providers` of the setting [`AUTH`](/docs/configuration#auth) with the type `oidc` and a name of your choice. The name must also be in `enabled_providers`.
+
+```json
+{
+  "enabled_providers": ["corp"],
+  "providers": {
+    "corp": {
+      "type": "oidc",
+      "issuer": "https://login.example.com/realms/main",
+      "client_id": "fastschema",
+      "client_secret": "xxx",
+      "label": "Example Inc."
+    }
+  }
+}
+```
+
+Register this callback URL (redirect URI) at the provider. It starts with `APP_BASE_URL`:
+
+```
+https://cms.example.com/api/auth/corp/callback
+```
+
+The dashboard then has a button "Login with Example Inc.". The steps of the login are the same as [above](#social--oauth-login), and it also works for the [CLI login](#cli--native-app-login-rfc-8252). FastSchema uses the authorization code flow with PKCE (S256) and a nonce.
+
+You can add several providers. The name can have lower case letters, digits and `-`, and must not be one of another provider or route, such as `google`, `local` or `cli`. Do not change the name later, because the accounts belong to it.
+
+### Settings
+
+| Setting | Default | Description |
+| --- | --- | --- |
+| `type` | | Must be `oidc` |
+| `issuer` | | The issuer, exactly as the provider writes it in `<issuer>/.well-known/openid-configuration`, also with or without a `/` at the end |
+| `client_id` | | The ID of the client at the provider |
+| `client_secret` | _(empty)_ | The secret of the client. Leave it out for a public client |
+| `label` | the name | The name on the button of the login page |
+| `scopes` | `openid email profile` | A list, or a text with spaces. Must contain `openid` |
+| `username_claim` | `preferred_username` | The claim with the username |
+| `first_name_claim` | `given_name` | The claim with the first name |
+| `last_name_claim` | `family_name` | The claim with the last name |
+| `picture_claim` | `picture` | The claim with the URL of the picture |
+| `native_client_ids` | _(empty)_ | IDs of other clients whose [ID tokens](#id-tokens-of-native-apps) are accepted |
+| `assume_email_verified` | `false` | Use the email if the provider does not tell whether it is verified, see [below](#emails-and-accounts) |
+| `allow_http` | `false` | Permit a provider without TLS. `http://localhost` works without it |
+
+The server does not start if a setting is wrong or unknown. It starts if the provider cannot be reached, and asks for its addresses at the first login. They are then kept until the server restarts.
+
+### Example: Keycloak
+
+1. Open your realm, and create a client with the type **OpenID Connect** and the client ID `fastschema`.
+2. Turn on **Client authentication** and **Standard flow**. The other flows are not needed.
+3. Add `https://cms.example.com/api/auth/keycloak/callback` to **Valid redirect URIs**.
+4. Copy the secret from the tab **Credentials**.
+
+```bash
+APP_BASE_URL=https://cms.example.com
+AUTH='{
+  "enabled_providers": ["keycloak"],
+  "providers": {
+    "keycloak": {
+      "type": "oidc",
+      "issuer": "https://login.example.com/realms/main",
+      "client_id": "fastschema",
+      "client_secret": "xxx",
+      "label": "Keycloak"
+    }
+  }
+}'
+```
+
+Keycloak marks the email of a user as not verified until the user confirmed it or an administrator turned on **Email verified**. See [below](#emails-and-accounts) for what this means.
+
+### Example: Ory Hydra
+
+Create the client with the callback URL:
+
+```bash
+hydra create oauth2-client \
+  --endpoint http://127.0.0.1:4445 \
+  --name FastSchema \
+  --secret a-long-random-secret \
+  --grant-type authorization_code \
+  --response-type code \
+  --scope openid,email,profile \
+  --redirect-uri https://cms.example.com/api/auth/hydra/callback \
+  --token-endpoint-auth-method client_secret_basic
+```
+
+Use the `client_id` of the answer. The issuer is the value of `URLS_SELF_ISSUER`, often with a `/` at the end:
+
+```bash
+APP_BASE_URL=https://cms.example.com
+AUTH='{
+  "enabled_providers": ["hydra"],
+  "providers": {
+    "hydra": {
+      "type": "oidc",
+      "issuer": "https://hydra.example.com/",
+      "client_id": "c160ba03-40c8-4d27-a021-a13be13776c3",
+      "client_secret": "a-long-random-secret",
+      "label": "Ory Hydra"
+    }
+  }
+}'
+```
+
+Hydra does not know the users. Your consent app must put the claims into the ID token when it accepts a consent request, or the accounts have no email and no name:
+
+```json
+{
+  "grant_scope": ["openid", "email", "profile"],
+  "session": {
+    "id_token": {
+      "email": "maria@example.com",
+      "email_verified": true,
+      "preferred_username": "maria",
+      "given_name": "Maria",
+      "family_name": "Lopez"
+    }
+  }
+}
+```
+
+### Emails and accounts
+
+The first login creates an account with the default role. The [registration policy](#registration-policy) and the hook `OnPreUserRegister` apply as for the other providers. Later logins do not change the account.
+
+- **An account is found by the name of the provider and the ID of the user there (`sub`), never by the email.** If another account already has the email, the login is refused with `401`. This keeps someone with the same email at another provider out of the account.
+- **The email is only stored if the provider says that it is verified** (`email_verified` is `true`). Otherwise the account has no email. This also decides about `AUTH_ADMIN_EMAILS` and `allowed_email_domains`: an email that is not verified never matches them.
+- **The username** is the one of the provider. If there is none, or if it looks like an email that is not the verified one, the email is used, or else the name of the provider with the ID. If the username is taken, the account gets the name of the provider with the ID.
+- If the ID token has no email, FastSchema asks the UserInfo endpoint of the provider.
+
+<Callout type="warn" title="assume_email_verified">
+
+Some providers never send `email_verified`, for example Microsoft Entra ID. With `assume_email_verified` their emails are used. Only turn it on if the users cannot choose their email at the provider themselves. Otherwise anyone can take an email of `AUTH_ADMIN_EMAILS` and become an administrator. A provider that answers `false` is always believed.
+
+</Callout>
+
+Each account also stores the issuer in the field `provider_issuer`. If you change `issuer` under the same name, the accounts of the old one are refused, and the log tells it, because the same ID can be another person there. If it is the same provider with a new address, set `provider_issuer` of these users to the new issuer.
+
+### ID tokens of native apps
+
+A mobile app that signs in at the provider itself can send the ID token instead:
+
+```http
+POST /api/auth/corp/verify_idtoken HTTP/1.1
+Content-Type: application/json
+
+{
+  "id_token": "<id_token>"
+}
+```
+
+The answer has the tokens of FastSchema. The ID token must be for `client_id` or for one of `native_client_ids`. FastSchema cannot check a nonce here, so the app must do it.
+
+### Common mistakes
+
+The answer of a failed login does not tell the reason. It is in the log of the server, after `auth provider <name>:`.
+
+| Problem | Reason |
+| --- | --- |
+| The provider shows an error about the redirect URI | The callback URL at the provider is different. Compare `APP_BASE_URL`, the name of the provider, and `http` with `https`. |
+| `Login with ... is not possible at the moment` (`503`) | The server cannot reach the provider, or the `issuer` is not equal to the one in its discovery document. A missing or additional `/` at the end is enough. |
+| `The login was not started in this browser or took too long` | The login page was opened under another host than the one of `APP_BASE_URL`, the login took more than 5 minutes, or the callback was loaded a second time. |
+| The log says that the token is expired or issued in the future | The clock of the server or of the provider is wrong. |
+| The account has no email, or the admin role of `AUTH_ADMIN_EMAILS` is missing | The provider does not send `email_verified` as `true`, or the scope `email` is missing. |
+| `Your account has no access to the dashboard` | New accounts have the default role. Give the user another one, or use `AUTH_ADMIN_EMAILS` for the first administrator. |
+| `Looks like you already have an account with this email` | Another account has the email, for example a local one. Accounts are not connected. |
+| Logins with Microsoft Entra ID answer `503` | The issuer must be the one of your tenant, `https://login.microsoftonline.com/<tenant-id>/v2.0`. The addresses with `common` or `organizations` do not work. |
+| The certificate of the provider is refused | Add your own certificate authority to the system of the server. On Linux, `SSL_CERT_FILE` can also name the file. |
+
+### Limits
+
+- Roles are not taken from the claims of the provider. Assign them in FastSchema.
+- A logout ends the session in FastSchema only, not at the provider. A user who is locked at the provider stays logged in here. Deactivate the user in FastSchema, too.
+- The refresh tokens of the provider are not used, and SAML is not supported.
+- Some providers give a user another ID for each client. A new client then means new accounts.
+- With `DB_MIGRATION_MODE=manual`, run `fastschema migration up` after the update. Until then, logins with OpenID Connect fail.
 
 ---
 
@@ -544,7 +727,7 @@ AUTH_ADMIN_EMAILS=admin@acme.io,ops@acme.io
 
 - On a fresh install the setup step seeds the built-in roles without creating a password account.
 - The first federated login whose (provider-verified) email matches `AUTH_ADMIN_EMAILS` is granted the admin role. Subsequent logins for those emails keep their existing role.
-- Only enable this with providers that return verified emails (for example Google or GitHub), since the grant trusts the provider-supplied address.
+- Only enable this with providers that return verified emails (for example Google or GitHub), since the grant trusts the provider-supplied address. For [OpenID Connect](#emails-and-accounts), only emails that the provider marks as verified count.
 
 ### Safety
 
