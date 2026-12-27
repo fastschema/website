@@ -55,7 +55,7 @@ If an option is wrong, the app does not start. The error names the plugin and th
 - `context` is for the functions of [`$db`](/docs/plugins/apis#db). There is no request, so `context.User()` returns `null` and there are no arguments.
 - `job` has the `name`, `scheduledAt` with the time of the schedule, and `lastSuccessAt` with the start of the last successful run, or `null`. Both times are `Date` objects.
 
-[`fetch`](/docs/plugins/apis#fetch), [`$mailer`](/docs/plugins/apis#mailer) and [`$secret`](/docs/plugins/apis#secret) work as in a resource, with the same permissions and limits.
+[`fetch`](/docs/plugins/apis#fetch), [`$mailer`](/docs/plugins/apis#mailer), [`$files`](/docs/plugins/apis#files) and [`$secret`](/docs/plugins/apis#secret) work as in a resource, with the same permissions and limits.
 
 A run has a JavaScript runtime of its own, so variables in the global scope do not keep their values until the next run. Use `lastSuccessAt` to go on where the last successful run began, for example with all records that were changed since then. If a run fails, `lastSuccessAt` does not change, so the next run reads the same records again.
 
@@ -74,8 +74,8 @@ A schedule has five fields: minute, hour, day of the month, month and day of the
 | `@monthly` | On the 1st of each month at 0:00 |
 | `@yearly` | On January 1 at 0:00 |
 
-- A field is `*`, a number, a range such as `1-5`, a step such as `*/10` or `8-18/2`, or a list of them. Months and days of the week also have names, such as `JAN` and `MON`. Sunday is `0` or `7`.
-- If both the day of the month and the day of the week are set, one of them is enough. `0 0 13 * FRI` runs on each 13th and on each Friday.
+- A field is `*`, a number, a range such as `1-5`, a step such as `*/10` or `8-18/2`, or a list of them. Months and days of the week also have names, such as `JAN` and `MON`. Sunday is `0` or `7`. A number with a step goes on to the end of the field: `5/15` in the minutes is `5,20,35,50`.
+- If both the day of the month and the day of the week are set, one of them is enough. `0 0 13 * FRI` runs on each 13th and on each Friday. A field that begins with `*` does not count as set, also with a step. Then both must match: `0 0 */2 * MON` runs only on Mondays with an odd day of the month.
 - There are no seconds. A job runs at most once a minute.
 
 When the clock changes for summer time:
@@ -96,7 +96,8 @@ A run fails if the function throws an error, if its promise is rejected or if th
 
 - At the time limit, `fetch`, database queries with `context` and an `await` are canceled. Transactions that are still open are rolled back.
 - `APP_PLUGIN_TIMEOUT` does not apply to jobs. Hooks that a job triggers have their own time limit, as always.
-- When the app stops, no more runs begin. Those that are running have the rest of `APP_SHUTDOWN_TIMEOUT` to end, and are canceled then.
+- SQLite has one writer at a time, and other writers wait 10 seconds at most. If a job keeps a transaction open for longer, requests that change something fail with `database is locked`. Read data from other services before the transaction, and split large changes into several short ones.
+- When the app stops, no more runs begin. Those that are running have the rest of `APP_SHUTDOWN_TIMEOUT` to end, and are canceled then. To store that, the app can need up to 3 seconds more.
 
 <Callout type="warn">
 
