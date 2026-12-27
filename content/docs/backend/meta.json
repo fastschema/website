@@ -9,6 +9,7 @@
     "delete-record",
     "bulk-update",
     "bulk-delete",
-    "realtime-updates"
+    "realtime-updates",
+    "webhooks"
   ]
 }

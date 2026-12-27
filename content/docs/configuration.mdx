@@ -122,7 +122,19 @@ The variables for tokens, one-time passwords, registration and limits are listed
 | `AUDIT_ENABLED` | `true` | Record who created, changed and deleted records. |
 | `AUDIT_RETENTION_DAYS` | `90` | Days after which entries are deleted. `0` keeps them forever. |
 | `AUDIT_SKIP_SCHEMAS` | `session,migration` | Comma-separated schemas that are not recorded. |
-| `AUDIT_REDACT_FIELDS` | - | Comma-separated parts of field names whose values are masked. It replaces the built-in list. |
+| `AUDIT_REDACT_FIELDS` | - | Comma-separated parts of field names whose values are masked. It replaces the built-in list. The secrets of [webhooks](/docs/backend/webhooks#activity-log) are always masked. |
+
+### Webhooks
+
+[Webhooks](/docs/backend/webhooks) send a request to another program when content is changed.
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `WEBHOOK_ENABLED` | `false` | Turn webhooks on. |
+| `WEBHOOK_TIMEOUT` | `10` | Seconds that a receiver has to answer, 300 at most. |
+| `WEBHOOK_MAX_ATTEMPTS` | `10` | How often a message is sent until it counts as failed. |
+| `WEBHOOK_RETENTION_DAYS` | `14` | Days after which finished deliveries are deleted. `-1` keeps them forever. |
+| `OUTBOUND_ALLOWED_NETWORKS` | - | Comma-separated IP addresses or CIDR ranges that webhooks can reach although they are not public. See [Internal addresses](/docs/backend/webhooks#internal-addresses). |
 
 ### JSON values
 
@@ -140,7 +152,7 @@ Other programs use the short names as well. You can write `FASTSCHEMA_AUTH`, `FA
 
 `APP_KEY` is a 32 characters random string used for encryption and hashing. It is required for the application to run.
 
-`APP_KEY` must be consistent across application deployments. If it is changed, all existing JWT tokens will be invalidated.
+`APP_KEY` must be consistent across application deployments. If it is changed, all existing JWT tokens will be invalidated, and the secrets of [webhooks](/docs/backend/webhooks#rotate-the-secret) must be rotated.
 
 For the first time you run FastSchema, the application will generate a random `APP_KEY` and store it in the `data/.env` file.
 
