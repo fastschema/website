@@ -281,9 +281,10 @@ For example, to enable the `github` and `google` providers:
 
 ```go
 type StorageConfig struct {
-	DefaultDisk  string        `json:"default_disk"`
-	Disks        []*DiskConfig `json:"disks"`
-	LinkLifetime int           `json:"link_lifetime"`
+	DefaultDisk  string            `json:"default_disk"`
+	Disks        []*DiskConfig     `json:"disks"`
+	LinkLifetime int               `json:"link_lifetime"`
+	Thumbnails   *ThumbnailsConfig `json:"thumbnails"`
 }
 ```
 
@@ -327,6 +328,31 @@ If there is no disk configuration, the application will use the default disk con
 | `link_lifetime` | `600` | The seconds that a link to a private file works, up to `604800` (7 days). It wins over `STORAGE_LINK_LIFETIME`. |
 | `private` | `false` | The files of the disk have no public URL. A private disk needs a `name`, and can not have a `public_path` or a public `acl`. See [private files](/docs/framework/storage#private-files). |
 | `proxy` | `false` | Only for a private S3 disk. The app sends the files itself instead of redirecting to the store. |
+| `thumbnails` | - | The sizes of small versions of the images. Without it, there are none. See [thumbnails](/docs/framework/storage#thumbnails). |
+| `thumbnails.max_pixels` | `40000000` | Images with more pixels get no thumbnails. Decoding an image needs up to 12 bytes of memory for each of them. |
+| `thumbnails.concurrency` | `2` | How many images the app decodes at the same time. |
+
+This makes thumbnails with one size:
+
+```json
+{
+  "default_disk": "public",
+  "disks": [
+    {
+      "name": "public",
+      "driver": "local",
+      "root": "./public",
+      "public_path": "/files",
+      "base_url": "http://localhost:8000/files"
+    }
+  ],
+  "thumbnails": {
+    "sizes": {
+      "small": { "width": 400, "height": 400 }
+    }
+  }
+}
+```
 
 ## MAIL
 
