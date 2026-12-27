@@ -5,6 +5,8 @@ description: "FastSchema uses JWT (JSON Web Token) for authentication. The serve
 
 FastSchema uses JWT (JSON Web Token) for authentication. The server generates tokens upon login and returns them to the client. Clients must store and send tokens in every subsequent request.
 
+Programs can use an [API key](/docs/backend/api-keys) instead of a login.
+
 ## Public Resources
 
 Every FastSchema resource is protected by authentication except:
@@ -690,8 +692,10 @@ Cookie: token=<access_token>
 |---|---|---|
 | `AUTH_ENABLE_REFRESH_TOKEN` | `false` | Enable refresh token support |
 | `AUTH_REFRESH_TOKEN_LIFETIME` | `604800` | Refresh token lifetime in seconds (7 days) |
+| `AUTH_API_KEY_DISABLED` | `false` | Turn off [API keys](/docs/backend/api-keys) |
+| `AUTH_API_KEY_MAX_LIFETIME` | `365` | The most days until a new API key expires |
 | `AUTH_ACCESS_TOKEN_LIFETIME` | `604800` | Access token lifetime in seconds (7 days) or 15 minutes when refresh enabled |
-| `AUTH_TOKEN_CHECK_CACHE` | `30` | Seconds that a check of an access token against the database is reused. A negative value checks every request |
+| `AUTH_TOKEN_CHECK_CACHE` | `30` | Seconds that a check of an access token or an API key against the database is reused. A negative value checks every request |
 | `AUTH_RATE_LIMIT_DISABLED` | `false` | Turn off the limits for repeated attempts (see [Repeated Attempts](#repeated-attempts)) |
 | `AUTH_RATE_LIMIT_IP_ATTEMPTS` | `50` behind a trusted proxy | Attempts per IP address before the limit starts. A negative value turns it off |
 | `AUTH_OTP_ENABLED` | `false` | Enable OTP passwordless authentication |
