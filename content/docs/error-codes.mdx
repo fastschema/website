@@ -111,6 +111,11 @@ Frontend / API consumers should:
 | `field.file.schema.required` | file field needs an owning schema name during initialization |
 | `field.setter.compile_error` | field's `setter` expression failed to compile (wraps `expr.Compile` error in `Cause`) |
 | `field.getter.compile_error` | field's `getter` expression failed to compile (wraps in `Cause`) |
+| `field.validation.type_mismatch` | a rule in `validation` does not fit the type of the field, for example `min` for a `string` field |
+| `field.validation.length_invalid` | `min_length` or `max_length` is negative |
+| `field.validation.number_invalid` | `min` or `max` is not a number |
+| `field.validation.range_invalid` | `min_length` is greater than `max_length`, or `min` is greater than `max` |
+| `field.validation.pattern_invalid` | `pattern` is not a valid RE2 expression or has more than 1000 bytes |
 
 ### `relation.*` — cross-schema / FK errors
 
@@ -131,6 +136,21 @@ Frontend / API consumers should:
 | `builder.schema.primary_key.missing` | schema is missing a primary-key field at build time |
 | `builder.relation.not_m2m` | attempted to create an m2m junction for a non-m2m relation |
 | `builder.junction_field.create_failed` | junction-field creation failed (internal) |
+
+## Errors of record values
+
+A record that breaks the [validation rules](/docs/concepts#validation-rules) of its fields is refused with HTTP 422 and the code `VALIDATION_FAILED`. Its `data.fields` has the `field`, the `rule`, the `message` and the `params` of each broken rule.
+
+In Go code, `schema.AsValidationError(err)` returns this error, or `nil` if an error has another reason:
+
+```go
+_, err := db.Create[*Post](ctx, app.DB(), fs.Map{"title": title})
+if invalid := schema.AsValidationError(err); invalid != nil {
+    for _, field := range invalid.Data.(*schema.ValidationError).Fields {
+        fmt.Println(field.Field, field.Rule, field.Message)
+    }
+}
+```
 
 ## Out of scope
 

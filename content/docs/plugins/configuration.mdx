@@ -172,6 +172,17 @@ export interface Field {
   db?: FieldDB | null;
   enums?: FieldEnum[];
   relation?: FieldRelation;
+  validation?: FieldValidation;
+}
+
+export interface FieldValidation {
+  min_length?: number;
+  max_length?: number;
+  min?: number;
+  max?: number;
+  pattern?: string;
+  not_empty?: boolean;
+  message?: string;
 }
 ```
 

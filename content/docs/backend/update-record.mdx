@@ -163,6 +163,14 @@ The `$add` property accepts an object with the field names as keys and the value
 
 A request body with `$expr` returns `400`, because the expression could read or change any data. To increment a number in a request, use `$add`.
 
+## Validation
+
+If a value breaks the [validation rules](/docs/concepts#validation-rules) of its field, the update fails with the status `422` and the code `VALIDATION_FAILED`, see [Errors](/docs/concepts#errors). Nothing is saved.
+
+- A plain value and a value in `$set` are checked. Fields that the update does not contain are not checked, also if their stored value breaks a rule that was added later.
+- `$clear` sets the field to `null`, which breaks no rule.
+- `$add` is checked with the sum. While it is checked, the records are locked, so parallel requests cannot exceed a `max`. A [bulk update](/docs/backend/bulk-update) fails for all records if one sum breaks a rule.
+
 ## Example
 
 To update a user record with a new data:
