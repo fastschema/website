@@ -118,6 +118,8 @@ One change can update or delete thousands of records at once. Every record gets 
 
 A webhook sends the messages one by one, at most 4 at the same time. If the receiver needs 100 ms for each, 3,000 messages take more than a minute.
 
+While a change of 100 or more records runs, all messages wait until it has ended, but not much longer than 30 seconds. Otherwise the change could take several times as long, above all with SQLite. Only the instance that runs the change waits. Another one goes on with its messages.
+
 ## Verify a message
 
 Everyone who knows the URL of the receiver can send requests to it. Verify the signature before you use a message.

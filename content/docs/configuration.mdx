@@ -56,7 +56,7 @@ APP_DASH_URL=https://myapp.ltd/dash
 | --- | --- | --- |
 | `APP_KEY` | - | Application key with 32 characters. Required, generated on the first start. |
 | `APP_NAME` | `FastSchema` | Name of the application, used in emails and as the default brand name. |
-| `APP_PORT` | `8000` | Port of the server. |
+| `APP_PORT` | `8000` | Port of the server. [Health checks](/docs/framework/deployment#health-checks) use it too. |
 | `APP_BASE_URL` | `http://localhost:8000` | Public URL of the application. |
 | `APP_DASH_URL` | `http://localhost:8000/dash` | Public URL of the dashboard. |
 | `APP_API_BASE_NAME` | `api` | First part of the path of the API. |
@@ -150,6 +150,7 @@ The variables for tokens, API keys, one-time passwords, registration and limits 
 | --- | --- | --- |
 | `AUTH` | - | Accounts and providers. See [AUTH](#auth). |
 | `STORAGE` | - | Disks for files. See [STORAGE](#storage). |
+| `STORAGE_LINK_LIFETIME` | `600` | The seconds that a link to a [private file](/docs/framework/storage#private-files) works, up to `604800`. |
 | `MAIL` | - | Mail servers. See [MAIL](#mail). |
 | `AUDIT` | - | The activity log as JSON. |
 | `ROLE_PERMISSION_SETTINGS` | - | Permissions of roles that replace those in the database. Export the current ones with `GET /api/role/export`. |
@@ -280,8 +281,9 @@ For example, to enable the `github` and `google` providers:
 
 ```go
 type StorageConfig struct {
-	DefaultDisk string        `json:"default_disk"`
-	Disks       []*DiskConfig `json:"disks"`
+	DefaultDisk  string        `json:"default_disk"`
+	Disks        []*DiskConfig `json:"disks"`
+	LinkLifetime int           `json:"link_lifetime"`
 }
 ```
 
@@ -300,6 +302,8 @@ type DiskConfig struct {
 	AccessKeyID     string        `json:"access_key_id"`
 	SecretAccessKey string        `json:"secret_access_key"`
 	ACL             string        `json:"acl"`
+	Private         bool          `json:"private"`
+	Proxy           bool          `json:"proxy"`
 	GetBaseURL      func() string `json:"-"`
 }
 ```
@@ -317,6 +321,12 @@ If there is no disk configuration, the application will use the default disk con
   }
 ]
 ```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `link_lifetime` | `600` | The seconds that a link to a private file works, up to `604800` (7 days). It wins over `STORAGE_LINK_LIFETIME`. |
+| `private` | `false` | The files of the disk have no public URL. A private disk needs a `name`, and can not have a `public_path` or a public `acl`. See [private files](/docs/framework/storage#private-files). |
+| `proxy` | `false` | Only for a private S3 disk. The app sends the files itself instead of redirecting to the store. |
 
 ## MAIL
 

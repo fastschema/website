@@ -129,6 +129,20 @@ The database client object provides methods to perform transaction operations on
 - `Commit`: The `Commit` method is used to commit the transaction.
 - `Rollback`: The `Rollback` method is used to rollback the transaction.
 
+## $files
+
+`$files()` returns the URLs of files. For a [private file](/docs/framework/storage#private-files), this is a link that works for a short time.
+
+```js
+// Opens the file
+const url = $files().URL(id);
+
+// Saves the file instead
+const download = $files().URL(id, { download: true });
+```
+
+`$files()` does not check permissions. Everybody who gets the link can open the file, so check first that the user may read it. Do not save the link in the database.
+
 ## fetch
 
 `fetch` calls an HTTP API. It works like in a browser, and is off until the operator permits hosts:
@@ -259,7 +273,7 @@ const key = $secret('EXAMPLE_API_KEY');
 
 It returns `undefined` if the variable is not set, and throws an error if its name is not in the list. It can also be used in the `Config` function. All plugins can read all names of the list.
 
-The variables of FastSchema can not be in the list, or the app does not start. These are the variables of FastSchema on the [configuration page](/docs/configuration) and all names that begin with `APP_`, `AUDIT_`, `AUTH_`, `CORS_`, `DB_`, `FASTSCHEMA_`, `LOG_`, `MAIL_`, `OUTBOUND_`, `WEBHOOK_` and `PG`, which the PostgreSQL client uses.
+The variables of FastSchema can not be in the list, or the app does not start. These are the variables of FastSchema on the [configuration page](/docs/configuration) and all names that begin with `APP_`, `AUDIT_`, `AUTH_`, `CORS_`, `DB_`, `FASTSCHEMA_`, `LOG_`, `MAIL_`, `OUTBOUND_`, `STORAGE_`, `WEBHOOK_` and `PG`, which the PostgreSQL client uses.
 
 Do not write a secret to the log and do not return it from a resource.
 

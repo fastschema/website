@@ -219,6 +219,24 @@ const updated = await fs.schema("tag").update(id, {
 });
 ```
 
+### Refused values
+
+If a create or an update breaks the [validation rules](/docs/concepts#validation-rules) of the schema, the error has the code `VALIDATION_FAILED`. `getInvalidFields()` returns the fields to correct, or an empty list for any other error:
+
+```typescript
+import { getInvalidFields } from "fastschema";
+
+try {
+  await fs.schema("tag").create({ name: "" });
+} catch (error) {
+  for (const { field, rule, message } of getInvalidFields(error)) {
+    console.log(field, rule, message);
+  }
+}
+```
+
+`checkFieldRules(field, value)` checks a value before it is sent. Patterns that JavaScript cannot check are left to the server.
+
 ### Delete content
 
 ```typescript
@@ -259,6 +277,27 @@ const result = await fs.file().upload(files);
 
 Nodejs version before 20 does not support the `File` object.
 You can use package `@web-std/file` to create a `File` object.
+
+### Private files
+
+If the server has a disk for [private files](/docs/framework/storage#private-files), the option `disk` stores the files there. The URL of a private file works only for a short time, so save the ID of the file and ask for a new link when you need one.
+
+```typescript
+import { isPrivateFile } from "fastschema";
+
+const { private: disks } = await fs.file().disks();
+const { success } = await fs.file().upload(files, { disk: disks[0] });
+
+console.log(isPrivateFile(success[0])); // true
+
+const url = await fs.file().getURL(success[0].id);
+// This link saves the file instead of opening it.
+const download = await fs.file().getURL(success[0].id, { download: true });
+```
+
+- `disks()` needs the permission `api.file.upload`. It returns the private disks that the user may upload files to in `private`. `default_allowed` is `true` if the user can upload files without `disk`, and `default_private` is `true` if these files are private.
+- `getURL(id)` reads the record of the file, so the user needs the permission `api.content.file.detail`. Without it, the SDK looks for the file in the list, which needs `api.content.file.list`.
+- `isPrivateFile(file)` checks the record of a file. `fs.file().isPrivateURL(url)` checks a URL without a record, and it is `true` only for links with the address of the API.
 
 ## Webhooks
 
