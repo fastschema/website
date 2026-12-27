@@ -73,7 +73,7 @@ APP_DASH_URL=https://myapp.ltd/dash
 | `APP_PLUGIN_MAX_EXTERNAL_CALLS` | `50` | How many calls of plugin functions can use `fetch` or `$mailer` at the same time, in the whole app. See [Many Calls at Once](/docs/plugins/rules#many-calls-at-once). |
 | `APP_PLUGIN_MAIL` | `false` | Let plugins send mails with the default mail client. |
 | `APP_PLUGIN_SECRETS` | - | Comma-separated names of the environment variables that plugins can read with `$secret`. The variables of FastSchema on this page and all names that begin with `PG` are refused. |
-| `OUTBOUND_ALLOWED_NETWORKS` | - | Comma-separated IP addresses or CIDR ranges that plugins can reach with `fetch` although they are not public. See [Internal addresses](/docs/plugins/apis#internal-addresses). |
+| `OUTBOUND_ALLOWED_NETWORKS` | - | Comma-separated IP addresses or CIDR ranges that plugins and webhooks can reach although they are not public. See [Internal addresses](#internal-addresses). |
 | `APP_WEBSOCKET_ORIGINS` | - | Comma-separated origins whose pages may open websockets with the cookie of a user. The host of the app, `APP_BASE_URL` and `APP_DASH_URL` are always allowed, `*` allows all. |
 | `APP_MAX_WEBSOCKET_CONNECTIONS` | `10000` | How many websockets can be open at once. `-1` for no limit. |
 | `MAX_REQUEST_BODY_SIZE` | `4194304` | Largest size of a request in bytes. This also limits uploads. |
@@ -129,7 +129,18 @@ The variables for tokens, API keys, one-time passwords, registration and limits 
 | `AUDIT_ENABLED` | `true` | Record who created, changed and deleted records. |
 | `AUDIT_RETENTION_DAYS` | `90` | Days after which entries are deleted. `0` keeps them forever. |
 | `AUDIT_SKIP_SCHEMAS` | `session,migration` | Comma-separated schemas that are not recorded. |
-| `AUDIT_REDACT_FIELDS` | - | Comma-separated parts of field names whose values are masked. It replaces the built-in list. The hashes of [API keys](/docs/backend/api-keys#activity-log) are always masked. |
+| `AUDIT_REDACT_FIELDS` | - | Comma-separated parts of field names whose values are masked. It replaces the built-in list. The hashes of [API keys](/docs/backend/api-keys#activity-log) and the secrets of [webhooks](/docs/backend/webhooks#activity-log) are always masked. |
+
+### Webhooks
+
+[Webhooks](/docs/backend/webhooks) send a request to another program when content is changed.
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `WEBHOOK_ENABLED` | `false` | Turn webhooks on. |
+| `WEBHOOK_TIMEOUT` | `10` | Seconds that a receiver has to answer, 300 at most. |
+| `WEBHOOK_MAX_ATTEMPTS` | `10` | How often a message is sent until it counts as failed. |
+| `WEBHOOK_RETENTION_DAYS` | `14` | Days after which finished deliveries are deleted. `-1` keeps them forever. |
 
 ### JSON values
 
@@ -143,11 +154,25 @@ The variables for tokens, API keys, one-time passwords, registration and limits 
 
 Other programs use the short names as well. You can write `FASTSCHEMA_AUTH`, `FASTSCHEMA_STORAGE`, `FASTSCHEMA_MAIL` and `FASTSCHEMA_AUDIT` instead, which win if both are set. A path in a short name is ignored with a warning, because many Linux systems set `MAIL` to the path of the mailbox.
 
+## Internal addresses
+
+`fetch` in [plugins](/docs/plugins/apis#fetch) and [webhooks](/docs/backend/webhooks) only connect to public addresses. They refuse the machine itself, private networks and the metadata services of clouds, also if a name points to them. The address is checked for every request, after the name is resolved.
+
+To reach a service in your own network, permit its address:
+
+```ini
+OUTBOUND_ALLOWED_NETWORKS=10.1.2.0/24
+```
+
+The value applies to plugins and to webhooks, so allow as little as possible. For a service on your own machine during development, use `127.0.0.1`.
+
+The proxy variables `HTTP_PROXY` and `HTTPS_PROXY` are ignored. The public address of the server itself is not refused, so protect services on it with a firewall.
+
 ## APP_KEY
 
 `APP_KEY` is a 32 characters random string used for encryption and hashing. It is required for the application to run.
 
-`APP_KEY` must be consistent across application deployments. If it is changed, all existing JWT tokens will be invalidated.
+`APP_KEY` must be consistent across application deployments. If it is changed, all existing JWT tokens will be invalidated, and the secrets of [webhooks](/docs/backend/webhooks#rotate-the-secret) must be rotated.
 
 For the first time you run FastSchema, the application will generate a random `APP_KEY` and store it in the `data/.env` file.
 

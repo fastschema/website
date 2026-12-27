@@ -260,6 +260,32 @@ const result = await fs.file().upload(files);
 Nodejs version before 20 does not support the `File` object.
 You can use package `@web-std/file` to create a `File` object.
 
+## Webhooks
+
+A signed in user with a root role can manage the [webhooks](/docs/backend/webhooks), if the server has them turned on:
+
+```typescript
+const created = await fs.webhooks().create({
+  name: "Search index",
+  url: "https://example.com/webhook",
+  schemas: ["tag"], // Or ["*"] for all
+  events: ["content.create", "content.update", "content.delete"],
+});
+console.log(created.secret); // Only this answer and that of rotate() have it
+
+const { status, error } = await fs.webhooks().test(created.id);
+
+const failed = await fs.webhooks().deliveries({
+  webhook: created.id,
+  status: "failed",
+});
+for (const { id } of failed.items) {
+  await fs.webhooks().resend(id);
+}
+```
+
+The other methods are `list()`, `update()`, `delete()`, `rotate()` and `delivery()`. To verify the messages in your program, use a library of [Standard Webhooks](/docs/backend/webhooks#verify-a-message).
+
 ## Realtime Updates
 
 FastSchema provides a way to listen to events in real-time.

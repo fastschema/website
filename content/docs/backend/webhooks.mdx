@@ -1,0 +1,366 @@
+---
+title: "Webhooks"
+description: "A webhook sends a signed request to another program when a record is created, updated or deleted."
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+
+A webhook sends a request to a URL when a record is created, updated or deleted. Use it to update a search index, clear a cache or inform another service.
+
+- Every request is signed, so that the receiver can verify where it comes from.
+- Messages are stored in the transaction of the change. A restart loses none, and a change that is rolled back sends none.
+- A message that is not accepted is sent again for about a day.
+
+## Turn webhooks on
+
+Webhooks are off by default:
+
+```ini
+WEBHOOK_ENABLED=true
+```
+
+The secrets are encrypted with the [APP_KEY](/docs/configuration#app_key), which must have 16, 24 or 32 characters. With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) for the new tables `_webhooks` and `_webhook_deliveries` first. Until then, no messages are sent and the routes answer with `503`.
+
+See [Configuration](/docs/configuration#webhooks) for the other variables.
+
+## Create a webhook
+
+Only signed in users with a root role can manage webhooks. An [API key](/docs/backend/api-keys) cannot, but its changes send messages like those of a user.
+
+1. Open **Webhooks** in the Admin Panel and click **Create**.
+2. Enter a name and the URL of the receiver.
+3. Select the schemas and the events.
+4. Copy the secret. It is shown only once. The receiver needs it to [verify the messages](#verify-a-message).
+5. Choose **Send a test** in the menu of the webhook. The page shows the answer of the receiver.
+
+There can be 100 webhooks.
+
+### The URL
+
+The URL begins with `https://`. `http://` is possible, but then everyone on the way can read the content that is sent. A user name or a password in the URL is refused.
+
+Redirects are not followed, so enter the final URL.
+
+### Internal addresses
+
+Webhooks only reach public addresses. Otherwise a URL could be used to send requests to other machines in your network. To reach a receiver in your own network, permit its address with [OUTBOUND_ALLOWED_NETWORKS](/docs/configuration#internal-addresses).
+
+## Events
+
+| Event | Sent when |
+| --- | --- |
+| `content.create` | A record was created |
+| `content.update` | A record was updated |
+| `content.delete` | A record was deleted, also with soft deletes |
+
+The events come from the database layer. It does not matter if the change comes from the API, the Admin Panel, a plugin or your Go code. A change of many records sends one message for each of them.
+
+There are no events for
+
+- the schemas `session`, `role`, `permission` and `migration`, schemas with a name that begins with `_`, and the tables between many-to-many relations,
+- records that the database itself changes or deletes because of a foreign key,
+- SQL statements that you run yourself, such as `$db.Exec()` in a plugin,
+- the records on the other side of a relation. If a post gets a tag, there is an event for the post and none for the tag.
+
+A webhook keeps the name of a schema. After you rename a schema, select the new name in its webhooks.
+
+## The message
+
+```http
+POST /webhook HTTP/1.1
+Content-Type: application/json
+User-Agent: FastSchema-Webhook
+Webhook-Id: 01a2b667-2230-77a5-9d7b-344ebe4e9ffa
+Webhook-Timestamp: 1798356542
+Webhook-Signature: v1,H/vq75kpm2yPX+cajlhmD+YodATLfdt+I8+CjTga09Y=
+
+{
+  "id": "01a2b667-2230-77a5-9d7b-344ebe4e9ffa",
+  "type": "content.update",
+  "schema": "post",
+  "created_at": "2026-12-27T07:29:01.999Z",
+  "data": {
+    "id": "01a2b667-222f-7df5-941b-be838e641d69",
+    "title": "A new title",
+    "created_at": "2026-12-20T10:00:00Z",
+    "updated_at": "2026-12-27T07:29:01Z"
+  },
+  "changed": ["title"]
+}
+```
+
+- `id` is the ID of the message. It is the same in every attempt.
+- `created_at` is the time of the change.
+- `data` is the record after the change, or before it for `content.delete`.
+- `changed` has the fields of an update that got another value, and the relations that the update contains. It is `[]` if there are none, and only updates have it.
+
+### What `data` contains
+
+`data` has the fields that a root user gets from `GET /api/content/{schema}/{id}` without `select`:
+
+- There are no relations. Read the record with the API if you need them.
+- [Getters](/docs/concepts) are applied, so a field that they hide is not in the message. A getter does not see the user of the request: `$context.User()` is empty.
+- The password of a user is never in a message.
+
+<Callout type="warn" title="Personal data">
+
+A webhook for `user` sends names and email addresses to the receiver. Select this schema only if the receiver needs it.
+
+</Callout>
+
+### Large records
+
+If a message would have more than 256 KB, or if a getter fails, `data` has only the ID of the record and the message has `"truncated": true`. Read the record with the API then.
+
+### Changes of many records
+
+One change can update or delete thousands of records at once. Every record gets its own message, but the messages of one change have at most about 8 MB together, for all records and webhooks. The messages after that have only the ID of the record and `"truncated": true`. No message is left out.
+
+A webhook sends the messages one by one, at most 4 at the same time. If the receiver needs 100 ms for each, 3,000 messages take more than a minute.
+
+## Verify a message
+
+Everyone who knows the URL of the receiver can send requests to it. Verify the signature before you use a message.
+
+The signatures follow the [Standard Webhooks](https://www.standardwebhooks.com) specification, which has libraries for many languages. They also refuse messages with an old timestamp. Verify the body as it was received, not JSON that was parsed and written again.
+
+<Tabs items={["Node.js", "Go"]}>
+
+<Tab value="Node.js">
+
+```js title="receiver.mjs"
+import { createServer } from "node:http";
+
+import { Webhook } from "standardwebhooks";
+
+const webhook = new Webhook(process.env.WEBHOOK_SECRET);
+
+createServer(async (request, response) => {
+  const chunks = [];
+  for await (const chunk of request) chunks.push(chunk);
+
+  let message;
+  try {
+    message = webhook.verify(Buffer.concat(chunks), request.headers);
+  } catch {
+    response.writeHead(400).end();
+    return;
+  }
+
+  console.log(message.type, message.schema, message.data);
+  response.writeHead(204).end();
+}).listen(3000);
+```
+
+</Tab>
+
+<Tab value="Go">
+
+```go title="main.go"
+package main
+
+import (
+	"encoding/json"
+	"io"
+	"log"
+	"net/http"
+	"os"
+
+	standardwebhooks "github.com/standard-webhooks/standard-webhooks/libraries/go"
+)
+
+type message struct {
+	ID     string         `json:"id"`
+	Type   string         `json:"type"`
+	Schema string         `json:"schema"`
+	Data   map[string]any `json:"data"`
+}
+
+func main() {
+	webhook, err := standardwebhooks.NewWebhook(os.Getenv("WEBHOOK_SECRET"))
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
+		if err != nil || webhook.Verify(body, r.Header) != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+
+		var m message
+		if err := json.Unmarshal(body, &m); err != nil {
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+
+		log.Println(m.Type, m.Schema, m.Data)
+		w.WriteHeader(http.StatusNoContent)
+	})
+	log.Fatal(http.ListenAndServe(":3000", nil))
+}
+```
+
+</Tab>
+
+</Tabs>
+
+### Rules for a receiver
+
+- **Answer quickly.** Every status from 200 to 299 accepts the message. Without an answer after 10 seconds, the attempt has failed. Store the message and do slow work later.
+- **Expect duplicates.** A message is sent at least once. If the connection breaks before the answer arrives, it is sent again. Store the `id` of the messages that you have handled and ignore the others.
+- **Do not rely on the order.** Messages can arrive in another order than the changes. Compare `created_at`, or read the current record with the API.
+
+## Attempts
+
+If a receiver does not accept a message, it is sent again after these times. They differ by up to 20 percent:
+
+| Failed attempt | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Next attempt after | 10 s | 30 s | 90 s | 5 min | 14 min | 41 min | 2 h | 6 h | 12 h |
+
+After 10 attempts, about 21 hours, the delivery has failed. You can still send it again.
+
+- If the answer has a `Retry-After` header with a longer time, that time is used, up to 12 hours.
+- The status `410` turns the webhook off, because the receiver does not want messages anymore.
+- A webhook is also turned off after 5 days with at least 10 failed attempts and no success. The list of webhooks shows the reason, and there is a warning in the log.
+- A webhook is also turned off if more than 100,000 messages wait for it, because the receiver accepts fewer than the changes create. This is checked once a minute, so there can be some more.
+
+While a webhook is off, there are no new messages for it. Those that were not sent yet wait until you turn it on again. They are deleted after `WEBHOOK_RETENTION_DAYS`.
+
+A slow receiver does not block the others. A webhook has at most 4 requests at the same time, and one if it keeps failing. All webhooks of an instance have 32.
+
+## Deliveries
+
+Click **Deliveries** on the page of the webhooks to see the messages with their state, the number of attempts, the status and the time of the last answer, and the first KB of its body.
+
+**Send again** sends a message with the same ID and content. A receiver that ignores duplicates ignores it if it has handled the message before.
+
+Finished deliveries are deleted after 14 days. They contain copies of your content, so do not keep them longer than you need them.
+
+### Size of the database
+
+Every message is a row in the table `_webhook_deliveries` with the whole record, until it is deleted. For example, 10,000 changes a day of records with 5 KB and one webhook need about 700 MB after 14 days. Set `WEBHOOK_RETENTION_DAYS` to a lower value if that is too much, and select only the schemas and events that the receiver needs.
+
+## Rotate the secret
+
+Choose **Rotate the secret** in the menu of a webhook. For 24 hours, messages have two signatures, one for the new and one for the old secret. The libraries accept a message if one of them is right, so you can change the secret of the receiver at any time of that day.
+
+If a secret was stolen, rotate it twice. The first secret is then not used anymore.
+
+After a change of the `APP_KEY`, the stored secrets cannot be read. All deliveries fail with an error that says so until you rotate the secrets.
+
+## If a message cannot be stored
+
+The messages are stored in the same transaction as the change. If that is not possible, for example because the disk of the database is full, the change is not saved either and the request returns an error. A change without its message would be worse, because nobody would notice it.
+
+## More than one instance
+
+All instances that use the same database send messages, and a delivery is sent by one of them at a time. If an instance ends during a request, another one sends the message again after a little more than a minute.
+
+A new or changed webhook applies immediately on the instance that saves it. The others follow after about 5 seconds.
+
+When the app stops, it starts no new requests and waits for the running ones until `APP_SHUTDOWN_TIMEOUT` ends. The others are sent by another instance or after the next start.
+
+## Activity log
+
+The activity log shows who created, changed and deleted a webhook. The secret is never written to it, whatever `AUDIT_REDACT_FIELDS` contains. Of the URL, it has only the host, because the path often contains a token.
+
+## API
+
+These routes need the access token of a user with a root role. Other users and API keys get `403`. If webhooks are off, everyone gets `403`. The [SDK](/docs/sdk#webhooks) has methods for them.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/webhook` | List all webhooks, the newest first |
+| `POST` | `/api/webhook` | Create a webhook |
+| `PUT` | `/api/webhook/{id}` | Change the fields that the request has |
+| `DELETE` | `/api/webhook/{id}` | Delete a webhook and its deliveries |
+| `POST` | `/api/webhook/{id}/rotate` | Rotate the secret |
+| `POST` | `/api/webhook/{id}/test` | Send a `webhook.test` message once and wait for the answer |
+| `GET` | `/api/webhook/delivery` | List the deliveries, the newest first |
+| `GET` | `/api/webhook/delivery/{id}` | Get a delivery with the message and the answer |
+| `POST` | `/api/webhook/delivery/{id}/resend` | Send a message again |
+
+### Create a webhook with the API
+
+```http
+POST /api/webhook HTTP/1.1
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "name": "Search index",
+  "url": "https://example.com/webhook",
+  "schemas": ["post", "tag"],
+  "events": ["content.create", "content.update", "content.delete"]
+}
+```
+
+- `name` has 1 to 100 characters.
+- `schemas` has the names of the schemas, or `"*"` for all, also those that you add later.
+- `active` is optional and `true` by default.
+
+```json
+{
+  "data": {
+    "id": "01a2b667-20aa-79cb-bc00-15071b1ba32a",
+    "name": "Search index",
+    "url": "https://example.com/webhook",
+    "schemas": ["post", "tag"],
+    "events": ["content.create", "content.update", "content.delete"],
+    "active": true,
+    "disabled_reason": "",
+    "failures": 0,
+    "failing_since": null,
+    "created_by": "01a2b667-1c74-77f8-b6ea-39766f1b716f",
+    "created_at": "2026-12-27T07:29:01Z",
+    "updated_at": null,
+    "previous_secret_until": null,
+    "secret": "whsec_..."
+  }
+}
+```
+
+Only this answer and that of a rotation have the `secret`. Values that are not valid return `422`.
+
+### List the deliveries
+
+```http
+GET /api/webhook/delivery?webhook=01a2b667-20aa-79cb-bc00-15071b1ba32a&status=failed&page=1&limit=20 HTTP/1.1
+Authorization: Bearer <access_token>
+```
+
+All parameters are optional. `status` is `pending`, `success` or `failed`. `limit` is 20 by default and 100 at most.
+
+```json
+{
+  "data": {
+    "total": 1,
+    "per_page": 20,
+    "current_page": 1,
+    "last_page": 1,
+    "items": [
+      {
+        "id": "01a2b667-2524-7ec7-b259-07d2494412d0",
+        "webhook_id": "01a2b667-20aa-79cb-bc00-15071b1ba32a",
+        "event": "content.create",
+        "schema": "post",
+        "record_id": "01a2b667-2524-76c6-824c-32b194acf103",
+        "status": "failed",
+        "attempts": 10,
+        "created_at": "2026-12-27T07:29:02.756Z",
+        "next_attempt_at": null,
+        "last_attempt_at": "2026-12-28T04:35:12.584Z",
+        "finished_at": "2026-12-28T04:35:12.612Z",
+        "response_status": 500,
+        "duration_ms": 28,
+        "error": "the receiver answered with status 500"
+      }
+    ]
+  }
+}
+```
+
+The answer for a single delivery also has the `payload` and the `response_body` as text.

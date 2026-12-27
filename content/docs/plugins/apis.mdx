@@ -203,14 +203,11 @@ An entry has no scheme and no path. IPv6 addresses need brackets, such as `[2001
 
 ### Internal addresses
 
-`fetch` only connects to public addresses. It refuses the machine itself, private networks and the metadata services of clouds, also with `*` and also if the name of a permitted host points to them. To call a service in your own network, permit its address too:
+`fetch` only connects to public addresses, also with `*` and also if the name of a permitted host points to another one. To call a service in your own network, permit its address with [OUTBOUND_ALLOWED_NETWORKS](/docs/configuration#internal-addresses), too:
 
 ```ini
 APP_PLUGIN_FETCH_HOSTS=billing.internal:8080
-OUTBOUND_ALLOWED_NETWORKS=10.1.2.0/24
 ```
-
-The proxy variables `HTTP_PROXY` and `HTTPS_PROXY` are ignored. The public address of the server itself is not refused, so protect services on it with a firewall.
 
 ## $mailer
 
@@ -262,7 +259,7 @@ const key = $secret('EXAMPLE_API_KEY');
 
 It returns `undefined` if the variable is not set, and throws an error if its name is not in the list. It can also be used in the `Config` function. All plugins can read all names of the list.
 
-The variables of FastSchema can not be in the list, or the app does not start. These are the variables of FastSchema on the [configuration page](/docs/configuration) and all names that begin with `APP_`, `AUDIT_`, `AUTH_`, `CORS_`, `DB_`, `FASTSCHEMA_`, `LOG_`, `MAIL_`, `OUTBOUND_` and `PG`, which the PostgreSQL client uses.
+The variables of FastSchema can not be in the list, or the app does not start. These are the variables of FastSchema on the [configuration page](/docs/configuration) and all names that begin with `APP_`, `AUDIT_`, `AUTH_`, `CORS_`, `DB_`, `FASTSCHEMA_`, `LOG_`, `MAIL_`, `OUTBOUND_`, `WEBHOOK_` and `PG`, which the PostgreSQL client uses.
 
 Do not write a secret to the log and do not return it from a resource.
 
