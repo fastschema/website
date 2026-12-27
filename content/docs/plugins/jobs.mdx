@@ -1,0 +1,168 @@
+---
+title: "Jobs"
+description: "A job is a function of a plugin that runs on a schedule, for example every night."
+---
+
+A job is a function of a plugin that runs on a schedule. Use it to delete old records, send a report or read data from another service.
+
+- Each scheduled time runs once, also if several instances of the app use one database.
+- A job never runs twice at the same time.
+- The Admin Panel shows the last run of each job with its error, and can start a job now.
+
+## Add a job
+
+Call `config.AddJob` in the [`Config`](/docs/plugins/configuration) function. This job deletes drafts that are older than 30 days, every night at 3:30 in Berlin:
+
+```js title="data/plugins/cleanup/plugin.js"
+const deleteDrafts = (context, job) => {
+  const days = 24 * 60 * 60 * 1000;
+  const before = new Date(job.scheduledAt.getTime() - 30 * days);
+
+  const count = $db()
+    .Builder('post')
+    .Where({ status: 'draft', created_at: { $lt: before.toISOString() } })
+    .Delete(context);
+
+  $logger().Info(`${count} old drafts deleted`);
+};
+
+const Config = config => {
+  config.AddJob({
+    name: 'delete-drafts',
+    schedule: '30 3 * * *',
+    timezone: 'Europe/Berlin',
+    run: deleteDrafts,
+  });
+};
+
+export default { Config, deleteDrafts };
+```
+
+| Option | Description |
+| --- | --- |
+| `name` | Required. Unique in the plugin, 1 to 100 letters, digits, `-` and `_`. The last run is stored under this name, so a new name is a new job. |
+| `schedule` | Required. See [Schedule](#schedule). |
+| `run` | Required. A function in the global scope that is part of the default export, as for [hooks](/docs/plugins/rules#no-inlining). It can be `async`. |
+| `timezone` | The name of a time zone, such as `America/New_York`. `UTC` by default. |
+| `timeout` | Seconds that a run can take, from 1 to 3600. 60 by default. |
+
+If an option is wrong, the app does not start. The error names the plugin and the job.
+
+## The function
+
+`run` is called with two arguments:
+
+- `context` is for the functions of [`$db`](/docs/plugins/apis#db). There is no request, so `context.User()` returns `null` and there are no arguments.
+- `job` has the `name`, `scheduledAt` with the time of the schedule, and `lastSuccessAt` with the start of the last successful run, or `null`. Both times are `Date` objects.
+
+[`fetch`](/docs/plugins/apis#fetch), [`$mailer`](/docs/plugins/apis#mailer) and [`$secret`](/docs/plugins/apis#secret) work as in a resource, with the same permissions and limits.
+
+A run has a JavaScript runtime of its own, so variables in the global scope do not keep their values until the next run. Use `lastSuccessAt` to go on where the last successful run began, for example with all records that were changed since then. If a run fails, `lastSuccessAt` does not change, so the next run reads the same records again.
+
+## Schedule
+
+A schedule has five fields: minute, hour, day of the month, month and day of the week.
+
+| Schedule | Runs |
+| --- | --- |
+| `*/10 * * * *` | Every 10 minutes |
+| `0 9 * * MON-FRI` | From Monday to Friday at 9:00 |
+| `30 3 1,15 * *` | On the 1st and 15th of each month at 3:30 |
+| `@hourly` | At the start of each hour |
+| `@daily` | At 0:00 |
+| `@weekly` | On Sunday at 0:00 |
+| `@monthly` | On the 1st of each month at 0:00 |
+| `@yearly` | On January 1 at 0:00 |
+
+- A field is `*`, a number, a range such as `1-5`, a step such as `*/10` or `8-18/2`, or a list of them. Months and days of the week also have names, such as `JAN` and `MON`. Sunday is `0` or `7`.
+- If both the day of the month and the day of the week are set, one of them is enough. `0 0 13 * FRI` runs on each 13th and on each Friday.
+- There are no seconds. A job runs at most once a minute.
+
+When the clock changes for summer time:
+
+- A job with fixed hours runs once on that day. If its time does not exist, it runs right after the change. If its time exists twice, it runs the first time only.
+- A job whose hour begins with `*` runs in every real hour.
+
+## When a run does not begin
+
+- **The last run still goes on.** The scheduled time is skipped, with a warning in the log.
+- **The app does not run.** Times that pass while no instance runs are not made up. If a job must not miss anything, let it use `lastSuccessAt` instead of a fixed period.
+- **Too many jobs run.** An instance runs 4 jobs at the same time, see `APP_PLUGIN_MAX_JOBS`. Another job waits until one of them ends, or until another instance has a free place. If its next scheduled time comes first, the earlier one is skipped with a warning in the log.
+- **The database cannot be reached.** The app tries again for one minute.
+
+## Errors and time limits
+
+A run fails if the function throws an error, if its promise is rejected or if the time limit ends. The error is in the log and on the page of the jobs, which keeps the first KB of it. The app and later runs go on. A failed run is not repeated before the next scheduled time.
+
+- At the time limit, `fetch`, database queries with `context` and an `await` are canceled. Transactions that are still open are rolled back.
+- `APP_PLUGIN_TIMEOUT` does not apply to jobs. Hooks that a job triggers have their own time limit, as always.
+- When the app stops, no more runs begin. Those that are running have the rest of `APP_SHUTDOWN_TIMEOUT` to end, and are canceled then.
+
+<Callout type="warn">
+
+A run can end at any point, for example when the server loses power. Write the function so that it can run again: change records in a [transaction](/docs/plugins/apis#transactions), or mark each record when it is done.
+
+</Callout>
+
+## Several instances
+
+The instances need the same database and the same plugins. The state of the jobs is in the table `_plugin_job`, and the first instance that claims a scheduled time runs it.
+
+- The clocks of the servers can differ by some seconds. Keep them synchronized, for example with NTP.
+- While a job runs, its instance renews a claim in the database. If the instance crashes, the job can run again after 90 seconds, at its next scheduled time.
+- If an instance cannot reach the database for 50 seconds, it cancels its runs, because another instance could begin them. SQLite is an exception, where a long transaction of the job looks the same.
+- To run jobs on some instances only, set `APP_PLUGIN_JOBS=false` on the others. They still list the jobs, but cannot start them.
+
+Only `fastschema start` runs jobs. Other commands, such as `setup` and `migration`, never do.
+
+The row of a job stays in the table when the job is removed from the plugin, because an instance with an older version of the plugin can still use it. You can delete it yourself when no instance has the job anymore.
+
+With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) for the table first. Until then the app works, but no job runs. There is a warning in the log, and the routes below answer with `503`.
+
+## See and start jobs
+
+Users with a root role see **Jobs** in the Admin Panel if a plugin has a job. **Run now** starts a job, also between its scheduled times. The schedule does not change.
+
+The same is possible with the API. The routes need the access token of a user with a root role. Other users and API keys get `403`. If no plugin has a job, the routes do not exist. The [SDK](/docs/sdk#jobs) has methods for them.
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/plugin/job` | List the jobs of all plugins |
+| `POST` | `/api/plugin/job/{plugin}/{name}/run` | Start a job and answer without waiting for its end |
+
+```json title="GET /api/plugin/job"
+{
+  "data": {
+    "enabled": true,
+    "items": [
+      {
+        "plugin": "cleanup",
+        "name": "delete-drafts",
+        "schedule": "30 3 * * *",
+        "timezone": "Europe/Berlin",
+        "timeout": 60,
+        "next_run_at": "2026-12-28T02:30:00Z",
+        "running": false,
+        "state": "success",
+        "error": "",
+        "scheduled_at": "2026-12-27T17:44:31.13Z",
+        "started_at": "2026-12-27T17:44:31.13Z",
+        "finished_at": "2026-12-27T17:44:31.268Z",
+        "duration_ms": 137,
+        "last_success_at": "2026-12-27T17:44:31.13Z"
+      }
+    ]
+  }
+}
+```
+
+- `enabled` is `false` if the instance that answers runs no jobs.
+- `state` is empty if the job has never run. Otherwise it is `waiting` for a free place, `running`, `success`, `failed`, or `interrupted` if the instance stopped during the run.
+- The answer to a start is one of these items. The status is `409` if the job runs already, `403` if the instance runs no jobs and `503` while the app starts or stops.
+
+## Limits
+
+- Only plugins can have jobs. There is no scheduler for the Go code of an app.
+- Only the last run is stored, there is no history. Write to a schema of your own if you need one.
+- A loop without `await` can only be stopped at the time limit of the job, not by a shutdown. The app does not wait for it.
+- Each run needs about 3 MB of memory for its runtime.
