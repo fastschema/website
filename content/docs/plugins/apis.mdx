@@ -154,7 +154,7 @@ const items = async ctx => {
 };
 ```
 
-`fetch` can be used in resource handlers and hooks. In `Config` and `Init` it is rejected, because they do not wait for a promise.
+`fetch` can be used in resource handlers, in hooks and in an [async `Init`](/docs/plugins/initialization#async-init). In `Config` it is rejected, because the app does not wait for a promise there.
 
 | Option | Description |
 | --- | --- |
