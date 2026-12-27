@@ -17,7 +17,7 @@ FastSchema provides various APIs to interact with the FastSchema application thr
 
 FastSchema APIs are available in various parts of the plugin lifecycle, except for the following scopes:
 
-- `Config` function scope: The `Config` function is executed right after the FastSchema start the bootstrapping process. It **ONLY** has access to the FastSchema configuration object and is used to modify the FastSchema configuration object.
+- `Config` function scope: The `Config` function is executed right after the FastSchema start the bootstrapping process. It **ONLY** has access to the FastSchema configuration object and to [`$secret`](#secret), and is used to modify the FastSchema configuration object.
 
 - `Global` scope: The `Global` scope is excuted when the plugin is loaded and all the FastSchema APIs are not available.
 
@@ -128,3 +128,187 @@ The database client object provides methods to perform transaction operations on
 - `Tx`: The `Tx` method is used to start a new transaction. It returns a new database client object that represents the transaction.
 - `Commit`: The `Commit` method is used to commit the transaction.
 - `Rollback`: The `Rollback` method is used to rollback the transaction.
+
+## fetch
+
+`fetch` calls an HTTP API. It works like in a browser, and is off until the operator permits hosts:
+
+```ini
+APP_PLUGIN_FETCH_HOSTS=api.example.com
+```
+
+```js
+const items = async ctx => {
+  const res = await fetch('https://api.example.com/items', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: ctx.Arg('name') }),
+    timeout: 3000,
+  });
+
+  if (!res.ok) {
+    throw new Error('the API answered with status ' + res.status);
+  }
+
+  return res.json();
+};
+```
+
+`fetch` can be used in resource handlers, in hooks and in an [async `Init`](/docs/plugins/initialization#async-init). In `Config` it is rejected, because the app does not wait for a promise there.
+
+| Option | Description |
+| --- | --- |
+| `method` | `GET` by default. `CONNECT` and `TRACE` are refused. |
+| `headers` | An object or a list of names and values. Headers that the client sets, such as `Host`, `Content-Length` and `Accept-Encoding`, are refused. |
+| `body` | A string, an `ArrayBuffer` or a typed array. |
+| `redirect` | `follow` (default) follows up to 10 redirects, `error` rejects them, `manual` returns the redirect. |
+| `signal` | The signal of an `AbortController`, `AbortSignal.timeout(ms)`, `AbortSignal.any(signals)` or `AbortSignal.abort(reason)`. |
+| `timeout` | Milliseconds for the request and its response. `APP_PLUGIN_FETCH_TIMEOUT` is the default and the maximum. |
+
+The response has `ok`, `status`, `statusText`, `url`, `redirected`, `headers`, `text()`, `json()` and `arrayBuffer()`. The headers have `get`, `getSetCookie`, `has`, `forEach`, `entries`, `keys` and `values`.
+
+Up to 10 requests of one function run at the same time, for example with `Promise.all`. More of them wait.
+
+The whole app can run 50 calls of plugin functions at the same time that use `fetch` or `$mailer`. If there are more, `fetch` is rejected at once, with an error that names `APP_PLUGIN_MAX_EXTERNAL_CALLS`. See [Many Calls at Once](/docs/plugins/rules#many-calls-at-once).
+
+### Differences to the web standard
+
+- The whole response is received before the promise is resolved. There is no body stream, and `text()`, `json()` and `arrayBuffer()` can be called more than once.
+- A response with more than `APP_PLUGIN_FETCH_MAX_SIZE` bytes rejects the promise. The size counts after decompression.
+- With `redirect: 'manual'`, the status and the headers of the redirect can be read.
+- A redirect to another host, port or scheme only keeps the headers `Accept`, `Accept-Language`, `Content-Language`, `Content-Type` and `User-Agent`. A redirect with status 307 or 308 also sends the body to the new address.
+- The first argument is a URL with a host. There are no `Request`, `Response`, `Headers` and `FormData` classes.
+- The response has no `blob()`, `bytes()`, `formData()`, `clone()` and `bodyUsed`. `statusText` is also filled for HTTP/2.
+- There are no cookies, no cache and no CORS. You can set the `Cookie` header.
+- `timeout` is an addition. Other options, such as `credentials`, `mode`, `cache`, `keepalive` and `referrer`, have no effect.
+- The errors are `Error` objects with a `name`, not `DOMException` objects.
+- A request that still runs when the function of the plugin ends is canceled. Always use `await`.
+
+### Errors
+
+The promise is rejected if there is no response. A response with an error status, such as 500, is not an error: check `res.ok`. The `name` of the error is `TimeoutError` after the time limit, `AbortError` if the request was canceled and `TypeError` for everything else. The message contains the host, but not the path and the query, because they may contain a token.
+
+### Hosts and ports
+
+`APP_PLUGIN_FETCH_HOSTS` is a comma-separated list. It applies to the URL and to every redirect.
+
+| Entry | Permits |
+| --- | --- |
+| `api.example.com` | `http://` on port 80 and `https://` on port 443 of this host |
+| `api.example.com:8443` | only port 8443 of this host, with `http://` or `https://` |
+| `*.example.com` | all subdomains at any depth on the default ports, but not `example.com` itself |
+| `*` | all hosts on all ports |
+
+An entry has no scheme and no path. IPv6 addresses need brackets, such as `[2001:db8::1]:8080`.
+
+### Internal addresses
+
+`fetch` only connects to public addresses. It refuses the machine itself, private networks and the metadata services of clouds, also with `*` and also if the name of a permitted host points to them. To call a service in your own network, permit its address too:
+
+```ini
+APP_PLUGIN_FETCH_HOSTS=billing.internal:8080
+OUTBOUND_ALLOWED_NETWORKS=10.1.2.0/24
+```
+
+The proxy variables `HTTP_PROXY` and `HTTPS_PROXY` are ignored. The public address of the server itself is not refused, so protect services on it with a firewall.
+
+## $mailer
+
+`$mailer` sends mails with the default client of the [mail configuration](/docs/configuration#mail). It is off until the operator sets `APP_PLUGIN_MAIL=true`.
+
+```js
+const invite = ctx => {
+  $mailer().Send({
+    to: ctx.Arg('email'),
+    subject: 'You are invited',
+    body: 'Hello,\nyour account is ready.',
+  });
+
+  return 'sent';
+};
+```
+
+```ts
+export interface FsMail {
+  to: string | string[];
+  cc?: string | string[];
+  bcc?: string | string[];
+  subject: string;
+  body?: string; // a plain text
+  html?: string; // HTML instead of body
+}
+```
+
+- `Send` returns when the mail server has accepted the mail. If it did not, `Send` throws an error, and the reason is in the log.
+- `Send` also throws an error if too many calls use `fetch` or `$mailer` at the same time. The mail is not sent then. See [Many Calls at Once](/docs/plugins/rules#many-calls-at-once).
+- The addresses have no names, such as `user@example.com`. A mail has at most 50 recipients in `to`, `cc` and `bcc`.
+- The sender is always the one of the configuration.
+- Mails are sent as HTML. The special characters of `body` are escaped and its line breaks are kept. `html` is sent as it is, so escape the values of users in it.
+
+A public resource that sends mails to any address can be abused for spam. Check the permission of the user and the recipient first.
+
+## $secret
+
+`$secret` returns the value of an environment variable, such as the key of an API. The operator lists the names that plugins can read:
+
+```ini
+APP_PLUGIN_SECRETS=EXAMPLE_API_KEY
+EXAMPLE_API_KEY=the-key
+```
+
+```js
+const key = $secret('EXAMPLE_API_KEY');
+```
+
+It returns `undefined` if the variable is not set, and throws an error if its name is not in the list. It can also be used in the `Config` function. All plugins can read all names of the list.
+
+The variables of FastSchema can not be in the list, or the app does not start. These are the variables of FastSchema on the [configuration page](/docs/configuration) and all names that begin with `APP_`, `AUDIT_`, `AUTH_`, `CORS_`, `DB_`, `FASTSCHEMA_`, `LOG_`, `MAIL_`, `OUTBOUND_` and `PG`, which the PostgreSQL client uses.
+
+Do not write a secret to the log and do not return it from a resource.
+
+## Example: check an order with an API
+
+This plugin asks an API before an order is created, and refuses the order if the API does. The key of the API stays out of the code.
+
+```ini title="data/.env"
+APP_PLUGIN_TIMEOUT=10
+APP_PLUGIN_FETCH_HOSTS=api.example.com
+APP_PLUGIN_SECRETS=EXAMPLE_API_KEY
+EXAMPLE_API_KEY=the-key
+```
+
+```js title="data/plugins/orders/plugin.js"
+const checkOrder = async (ctx, schema, order) => {
+  // The hook runs for all schemas.
+  if (schema.name !== 'order') {
+    return;
+  }
+
+  const res = await fetch('https://api.example.com/orders/check', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + $secret('EXAMPLE_API_KEY'),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ customer: order.Get('customer'), total: order.Get('total') }),
+    timeout: 2000,
+  });
+
+  if (!res.ok) {
+    throw new Error('the order can not be checked now');
+  }
+
+  const { accepted } = await res.json();
+  if (!accepted) {
+    throw new Error('the order is not accepted');
+  }
+};
+
+const Config = config => {
+  config.OnPreDBCreate(checkOrder);
+};
+
+export default { Config, checkOrder };
+```
+
+The order waits for the API, and so does everything that waits for the order. Read [Slow Calls and Transactions](/docs/plugins/rules#slow-calls-and-transactions) before you call an API in a hook.

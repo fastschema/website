@@ -52,6 +52,33 @@ export interface FsPlugin {
 </Tab>
 </Tabs>
 
+## Async Init
+
+`Init` can be an `async` function, for example to load data from an API. The app starts when the function has ended:
+
+```js
+const Init = async plugin => {
+  const res = await fetch('https://api.example.com/currencies');
+  if (!res.ok) {
+    throw new Error('the currencies can not be loaded');
+  }
+
+  for (const { code } of await res.json()) {
+    const count = $db().Builder('currency').Where({ code }).Count($context());
+    if (count === 0) {
+      $db().Create($context(), 'currency', { code });
+    }
+  }
+};
+```
+
+Save the data in the database, not in a global variable. Hooks and resource handlers run in other runtimes, which do not see the variables that `Init` has changed. See [Global Scope](/docs/plugins/rules#global-scope).
+
+- If the promise is rejected, the app does not start, like after an error in a function that is not `async`. Catch the errors that must not stop the app.
+- The app waits at most 60 seconds. Then the start fails with an error that has the name of the plugin.
+- The plugins are initialized one after the other, so every plugin makes the start longer.
+- `fetch` needs the permission of the operator, see [fetch](/docs/plugins/apis#fetch).
+
 ## Resources
 
 Plugin `Init` function provides access to the `resources` object which allows registering resources.

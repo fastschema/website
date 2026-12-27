@@ -95,6 +95,8 @@ const Config = config => {
 
 While the most [configuration properties](/docs/framework/application#configuration) can be modified, some properties are specific to the Go runtime and cannot be changed.
 
+A plugin can also not change `plugin_config` and `outbound_config`, which decide what plugins can use outside of the app. `Set` throws an error for them. Only the operator sets them, with [environment variables](/docs/configuration#application) or in the Go code of the app.
+
 For more information on the FastSchema configuration object, refer to the [Typescript definition](https://github.com/fastschema/fastschema/tree/master/plugins/js/)
 
 ## Add System schemas
