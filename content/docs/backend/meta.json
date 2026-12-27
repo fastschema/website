@@ -3,6 +3,7 @@
   "pages": [
     "access-control",
     "authentication",
+    "api-keys",
     "list-records",
     "create-record",
     "update-record",

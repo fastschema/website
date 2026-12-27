@@ -116,6 +116,8 @@ Some actions are only possible for root users, whatever the permissions say:
 - Deleting the files of other users.
 - Changing the owner, the disk or the path of a file record, or adding a record for a stored file.
 
+An [API key](/docs/backend/api-keys) never has a root role, so these limits always apply to it.
+
 <Callout type="warn" title="Permissions with a modifier">
 
 Older dashboards stored rules in the `modifier` of a permission, which the server does not evaluate. Such a permission allows everything. The server logs a warning for each of them when it starts, and the role page has a button that moves the rule to `value`.

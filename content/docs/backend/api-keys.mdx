@@ -1,0 +1,198 @@
+---
+title: "API Keys"
+description: "An API key lets a program use the API without the login of a person. It has its own roles, expires and can be revoked."
+---
+
+An API key lets a program, such as a script, a CI job or another service, use the API without the login of a person. A key has its own roles, expires and can be revoked.
+
+<Callout type="warn" title="Keep keys on the server">
+
+Everyone who has a key can use it until it expires or is revoked. Never put a key into code that runs in a browser or in an app on the devices of users, and do not commit it to a repository.
+
+</Callout>
+
+## Create a key
+
+Only signed in users with a root role can manage keys.
+
+1. Create a [role](/docs/backend/access-control#roles) with the permissions that the program needs, and nothing more.
+2. Open **API Keys** in the Admin Panel and click **Create**.
+3. Enter a name, select the roles and choose when the key expires.
+4. Copy the key. It is shown only once, because the server stores only a hash of it.
+
+The roles and the expiry of a key cannot be changed. To change them, create a new key, let the program use it, and revoke the old one.
+
+## Use a key
+
+Send the key like an access token:
+
+```http {2}
+GET /api/content/post HTTP/1.1
+Authorization: Bearer fsk_k3v9x2m7q4ab_4mZ0...
+```
+
+The header `X-Auth-Token` works as well. [Websockets](/docs/backend/realtime-updates#authentication) also accept the key in `Sec-WebSocket-Protocol`. A key in a cookie or in the URL is not accepted, and a key in `Authorization` with another scheme than `Bearer` is refused with `401`.
+
+If a request has a key, the server uses only the key and ignores the cookie of a user.
+
+The server refuses a key that is unknown, expired or revoked with `401`, also for public resources. The answer does not tell the reason. Look at the list of the keys, or at the log of the app, which has the public part of the key and the reason.
+
+```json
+{
+  "error": {
+    "code": "401",
+    "message": "The API key is not valid"
+  }
+}
+```
+
+## Permissions
+
+A key is not a user. It has the permissions of its own roles and does not depend on the user who created it. If that user is deleted or not active anymore, the key still works.
+
+- Changes to the permissions of a role also apply to the keys with this role.
+- A deleted role gives a key nothing anymore.
+- A key cannot have a root role. If a role of a key becomes a root role later, it does not count for the key.
+
+In [rules](/docs/backend/access-control#rules-expression), hooks and resources, `User()` returns a virtual user for a key. Its `ID` is the ID of the key, so a rule that compares the owner of a record with `$context.User().ID` does not match the records of any user. This rule refuses keys:
+
+```js
+!$context.User().IsAPIKey()
+```
+
+<Callout type="warn" title="Your own resources">
+
+A public resource of a plugin or an app that only checks if there is a user accepts every valid key, whatever its roles are. Check the roles there, or `IsAPIKey()` in Go. In a plugin, the `provider` of the user is `api_key`.
+
+</Callout>
+
+### What a key cannot do
+
+- Use a route below `/api/auth`, for example to read an account, change a password or an email address, or list sessions.
+- List, create or revoke API keys.
+- Do what [only root users can do](/docs/backend/access-control#limits-for-users-without-a-root-role), such as changing the roles of a user or a root account.
+- Delete the content of files with `DELETE /api/file`.
+
+Permissions that let a user get more access do the same for a key. Do not give a key the permission to change roles unless it needs that.
+
+### Files
+
+A file needs an account as its owner. The user who created a key owns the files that are uploaded with it. If this account does not exist anymore, uploads with the key fail with `422`.
+
+To add a record for a file at another URL with `POST /api/content/file`, send the ID of a user as `owner_id`.
+
+## Revoke a key
+
+Click **Revoke** in the menu of the key. The key stays in the list, and cannot be used again.
+
+This applies immediately on the server that revokes the key. If you run more than one instance, the others follow after `AUTH_TOKEN_CHECK_CACHE` seconds, 30 by default. An open websocket gets no more events.
+
+## Activity log
+
+The activity log shows who created and revoked a key. Changes that are made with a key have the actor type `api_key` and the ID of the key. The **Activity** page can filter them, and the menu of a key leads to its changes.
+
+The entries about a key show its name, its public part `key_id`, the IDs of its roles, the user who created or revoked it, the times of the creation, the expiry and the revocation, and the IP address of the request. They never contain the key or its hash, whatever `AUDIT_REDACT_FIELDS` contains.
+
+Everyone with the permission `api.tool.activity` can read these entries, like the changes of all other schemas, although only root users can list the keys. Give this permission with care, also to keys.
+
+The list of keys shows when and from which IP address a key was used. It is updated every 5 minutes at most.
+
+## Configuration
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `AUTH_API_KEY_DISABLED` | `false` | Turn API keys off. The server then refuses the existing keys, and the routes below answer `403` |
+| `AUTH_API_KEY_MAX_LIFETIME` | `365` | The most days until a new key expires. It does not change existing keys |
+
+The keys are stored in the new table `_api_keys`. With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) before you use keys.
+
+The names `_api_key` and `_api_keys` are reserved. An app that has its own schema `_api_key`, or a schema or a relation with the table `_api_keys`, does not start. Rename them before you update.
+
+## API
+
+These routes need the access token of a user with a root role. Other users and API keys get `403`.
+
+### List the keys
+
+```http
+GET /api/api-key?page=1&limit=20 HTTP/1.1
+Authorization: Bearer <access_token>
+```
+
+The newest keys come first. `limit` is 20 by default and 100 at most.
+
+```json
+{
+  "data": {
+    "total": 1,
+    "per_page": 20,
+    "current_page": 1,
+    "last_page": 1,
+    "max_lifetime": 365,
+    "items": [
+      {
+        "id": "01a2b587-fec1-7af8-880b-2fb91d380a9a",
+        "name": "Nightly import",
+        "key_id": "k3v9x2m7q4ab",
+        "status": "active",
+        "role_ids": ["01a2b587-fd94-7a6d-a6f4-83ff78d3821c"],
+        "roles": [
+          {
+            "id": "01a2b587-fd94-7a6d-a6f4-83ff78d3821c",
+            "name": "Importer",
+            "root": false
+          }
+        ],
+        "created_by": "01a2b587-ebfc-710a-a0fb-c44a7ed271e8",
+        "creator": {
+          "id": "01a2b587-ebfc-710a-a0fb-c44a7ed271e8",
+          "username": "admin"
+        },
+        "created_at": "2027-01-10T08:00:00Z",
+        "expires_at": "2027-04-10T08:00:00Z",
+        "revoked_at": null,
+        "last_used_at": "2027-01-11T02:00:04Z",
+        "last_used_ip": "203.0.113.7"
+      }
+    ]
+  }
+}
+```
+
+- `key_id` is the public part of the key, between the two underscores.
+- `status` is `active`, `expired` or `revoked`.
+- `roles` contains the roles of `role_ids` that still exist. A role with `"root": true` does not count for the key.
+- `creator` is `null` if the account does not exist anymore.
+
+### Create a key
+
+```http
+POST /api/api-key HTTP/1.1
+Authorization: Bearer <access_token>
+Content-Type: application/json
+
+{
+  "name": "Nightly import",
+  "role_ids": ["01a2b587-fd94-7a6d-a6f4-83ff78d3821c"],
+  "expires_at": "2027-04-10T08:00:00Z"
+}
+```
+
+- `name` has 1 to 100 characters.
+- `role_ids` has 1 to 50 roles that are not root roles.
+- `expires_at` is optional. By default, the key expires after 90 days.
+
+The answer has the fields of the list and, only this time, the `key` itself. Values that are not valid return `422`. A body that cannot be read returns `400`, for example if a role ID is not a UUID or `expires_at` is not a time.
+
+### Revoke a key
+
+```http
+DELETE /api/api-key/01a2b587-fec1-7af8-880b-2fb91d380a9a HTTP/1.1
+Authorization: Bearer <access_token>
+```
+
+The answer is the key with the status `revoked`. Revoking a key again changes nothing. An unknown ID returns `404`.
+
+## JavaScript SDK
+
+The [SDK](/docs/sdk#api-keys) can use a key instead of a login, and has methods for these routes.
