@@ -162,12 +162,14 @@ const items = async ctx => {
 | `headers` | An object or a list of names and values. Headers that the client sets, such as `Host`, `Content-Length` and `Accept-Encoding`, are refused. |
 | `body` | A string, an `ArrayBuffer` or a typed array. |
 | `redirect` | `follow` (default) follows up to 10 redirects, `error` rejects them, `manual` returns the redirect. |
-| `signal` | The signal of an `AbortController`. |
+| `signal` | The signal of an `AbortController`, `AbortSignal.timeout(ms)`, `AbortSignal.any(signals)` or `AbortSignal.abort(reason)`. |
 | `timeout` | Milliseconds for the request and its response. `APP_PLUGIN_FETCH_TIMEOUT` is the default and the maximum. |
 
 The response has `ok`, `status`, `statusText`, `url`, `redirected`, `headers`, `text()`, `json()` and `arrayBuffer()`. The headers have `get`, `getSetCookie`, `has`, `forEach`, `entries`, `keys` and `values`.
 
 Up to 10 requests of one function run at the same time, for example with `Promise.all`. More of them wait.
+
+The whole app can run 50 calls of plugin functions at the same time that use `fetch` or `$mailer`. If there are more, `fetch` is rejected at once, with an error that names `APP_PLUGIN_MAX_EXTERNAL_CALLS`. See [Many Calls at Once](/docs/plugins/rules#many-calls-at-once).
 
 ### Differences to the web standard
 
@@ -175,9 +177,11 @@ Up to 10 requests of one function run at the same time, for example with `Promis
 - A response with more than `APP_PLUGIN_FETCH_MAX_SIZE` bytes rejects the promise. The size counts after decompression.
 - With `redirect: 'manual'`, the status and the headers of the redirect can be read.
 - A redirect to another host, port or scheme only keeps the headers `Accept`, `Accept-Language`, `Content-Language`, `Content-Type` and `User-Agent`. A redirect with status 307 or 308 also sends the body to the new address.
-- The first argument is a URL with a host. There are no `Request`, `Response`, `Headers` and `FormData` classes and no `blob()`.
+- The first argument is a URL with a host. There are no `Request`, `Response`, `Headers` and `FormData` classes.
+- The response has no `blob()`, `bytes()`, `formData()`, `clone()` and `bodyUsed`. `statusText` is also filled for HTTP/2.
 - There are no cookies, no cache and no CORS. You can set the `Cookie` header.
-- `timeout` is an addition.
+- `timeout` is an addition. Other options, such as `credentials`, `mode`, `cache`, `keepalive` and `referrer`, have no effect.
+- The errors are `Error` objects with a `name`, not `DOMException` objects.
 - A request that still runs when the function of the plugin ends is canceled. Always use `await`.
 
 ### Errors
@@ -236,6 +240,7 @@ export interface FsMail {
 ```
 
 - `Send` returns when the mail server has accepted the mail. If it did not, `Send` throws an error, and the reason is in the log.
+- `Send` also throws an error if too many calls use `fetch` or `$mailer` at the same time. The mail is not sent then. See [Many Calls at Once](/docs/plugins/rules#many-calls-at-once).
 - The addresses have no names, such as `user@example.com`. A mail has at most 50 recipients in `to`, `cc` and `bcc`.
 - The sender is always the one of the configuration.
 - Mails are sent as HTML. The special characters of `body` are escaped and its line breaks are kept. `html` is sent as it is, so escape the values of users in it.
@@ -257,7 +262,7 @@ const key = $secret('EXAMPLE_API_KEY');
 
 It returns `undefined` if the variable is not set, and throws an error if its name is not in the list. It can also be used in the `Config` function. All plugins can read all names of the list.
 
-The variables of FastSchema can not be in the list, or the app does not start. These are the names on the [configuration page](/docs/configuration) and all names that begin with `APP_`, `AUDIT_`, `AUTH_`, `CORS_`, `DB_`, `FASTSCHEMA_`, `LOG_`, `MAIL_` and `OUTBOUND_`.
+The variables of FastSchema can not be in the list, or the app does not start. These are the variables of FastSchema on the [configuration page](/docs/configuration) and all names that begin with `APP_`, `AUDIT_`, `AUTH_`, `CORS_`, `DB_`, `FASTSCHEMA_`, `LOG_`, `MAIL_`, `OUTBOUND_` and `PG`, which the PostgreSQL client uses.
 
 Do not write a secret to the log and do not return it from a resource.
 

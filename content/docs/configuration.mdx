@@ -70,8 +70,9 @@ APP_DASH_URL=https://myapp.ltd/dash
 | `APP_PLUGIN_FETCH_HOSTS` | - | Comma-separated hosts that plugins can call with `fetch`, such as `api.example.com` or `*.example.com`. `*` allows all hosts, empty turns `fetch` off. See [Hosts and ports](/docs/plugins/apis#hosts-and-ports). |
 | `APP_PLUGIN_FETCH_TIMEOUT` | `10` | Seconds for a request of a plugin, with its response. |
 | `APP_PLUGIN_FETCH_MAX_SIZE` | `5242880` | Largest response in bytes that a plugin can receive. |
+| `APP_PLUGIN_MAX_EXTERNAL_CALLS` | `50` | How many calls of plugin functions can use `fetch` or `$mailer` at the same time, in the whole app. See [Many Calls at Once](/docs/plugins/rules#many-calls-at-once). |
 | `APP_PLUGIN_MAIL` | `false` | Let plugins send mails with the default mail client. |
-| `APP_PLUGIN_SECRETS` | - | Comma-separated names of the environment variables that plugins can read with `$secret`. The variables on this page are refused. |
+| `APP_PLUGIN_SECRETS` | - | Comma-separated names of the environment variables that plugins can read with `$secret`. The variables of FastSchema on this page and all names that begin with `PG` are refused. |
 | `OUTBOUND_ALLOWED_NETWORKS` | - | Comma-separated IP addresses or CIDR ranges that plugins can reach with `fetch` although they are not public. See [Internal addresses](/docs/plugins/apis#internal-addresses). |
 | `APP_WEBSOCKET_ORIGINS` | - | Comma-separated origins whose pages may open websockets with the cookie of a user. The host of the app, `APP_BASE_URL` and `APP_DASH_URL` are always allowed, `*` allows all. |
 | `APP_MAX_WEBSOCKET_CONNECTIONS` | `10000` | How many websockets can be open at once. `-1` for no limit. |

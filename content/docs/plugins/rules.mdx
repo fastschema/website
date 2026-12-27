@@ -120,6 +120,28 @@ APP_PLUGIN_TIMEOUT=30
 - The time of `fetch` and `$mailer().Send()` counts. A request is canceled when the time is over. A mail may still be sent.
 - If a function changes the database, the hooks of this change have their own time limit.
 
+## Many Calls at Once
+
+Each call of a plugin function has a JavaScript runtime of its own while it runs, which needs about 3 MB of memory. A call that waits for an API or a mail server keeps its runtime until it ends. So the memory depends on how many calls wait at the same time.
+
+`APP_PLUGIN_MAX_EXTERNAL_CALLS` limits the calls that use `fetch` or `$mailer`, for all plugins of the app together:
+
+```ini
+APP_PLUGIN_MAX_EXTERNAL_CALLS=50
+```
+
+- A call counts from its first `fetch` or `Send` until it ends. It counts once, also with many requests.
+- If too many calls run, `fetch` is rejected and `Send` throws an error at once. They do not wait. Catch the error if the function can go on without the answer.
+- Functions that use neither of them always run.
+- A hook counts as a call of its own, also if a plugin function has triggered it.
+- Set a higher number only if the server has enough memory for it.
+
+These settings help as well:
+
+- Set `APP_PLUGIN_TIMEOUT` and a short `timeout` for `fetch`, so that a slow API does not keep the calls for long.
+- Limit the requests of each client in the reverse proxy if a public resource calls an API or sends mails. Better, let only users with a permission use it.
+- A call does not end when the client closes the connection. It ends when the function returns or when its time is over.
+
 ## Slow Calls and Transactions
 
 The hooks `OnPreDBCreate`, `OnPreDBUpdate` and `OnPreDBDelete` run in the transaction of the change. The hooks after a change run in it too if the transaction has more than one change, for example one from `$db().Tx()`. The transaction stays open until the hook returns.
