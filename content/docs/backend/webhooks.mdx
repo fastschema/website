@@ -19,13 +19,13 @@ Webhooks are off by default:
 WEBHOOK_ENABLED=true
 ```
 
-The secrets are encrypted with the [APP_KEY](/docs/configuration#app_key), which must have 16, 24 or 32 characters. With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) for the new tables `_webhooks` and `_webhook_deliveries` first.
+The secrets are encrypted with the [APP_KEY](/docs/configuration#app_key), which must have 16, 24 or 32 characters. With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) for the new tables `_webhooks` and `_webhook_deliveries` first. Until then, no messages are sent and the routes answer with `503`.
 
 See [Configuration](/docs/configuration#webhooks) for the other variables.
 
 ## Create a webhook
 
-Only signed in users with a root role can manage webhooks.
+Only signed in users with a root role can manage webhooks. An [API key](/docs/backend/api-keys) cannot, but its changes send messages like those of a user.
 
 1. Open **Webhooks** in the Admin Panel and click **Create**.
 2. Enter a name and the URL of the receiver.
@@ -43,15 +43,7 @@ Redirects are not followed, so enter the final URL.
 
 ### Internal addresses
 
-Webhooks only reach public addresses. Otherwise a URL could be used to send requests to other machines in your network or to the metadata service of a cloud provider. The address is checked for every request, after the name of the host is resolved.
-
-To reach a receiver in your own network, allow its address:
-
-```ini
-OUTBOUND_ALLOWED_NETWORKS=10.1.2.0/24
-```
-
-Allow as little as possible. For a receiver on your own machine during development, use `127.0.0.1`.
+Webhooks only reach public addresses. Otherwise a URL could be used to send requests to other machines in your network. To reach a receiver in your own network, permit its address with [OUTBOUND_ALLOWED_NETWORKS](/docs/configuration#internal-addresses).
 
 ## Events
 
@@ -100,14 +92,14 @@ Webhook-Signature: v1,H/vq75kpm2yPX+cajlhmD+YodATLfdt+I8+CjTga09Y=
 - `id` is the ID of the message. It is the same in every attempt.
 - `created_at` is the time of the change.
 - `data` is the record after the change, or before it for `content.delete`.
-- `changed` has the fields of an update that got another value, and the relations that the update contains. It is missing if there are none.
+- `changed` has the fields of an update that got another value, and the relations that the update contains. It is `[]` if there are none, and only updates have it.
 
 ### What `data` contains
 
 `data` has the fields that a root user gets from `GET /api/content/{schema}/{id}` without `select`:
 
 - There are no relations. Read the record with the API if you need them.
-- [Getters](/docs/concepts) are applied, so a field that they hide is not in the message. A getter does not see the user of the request.
+- [Getters](/docs/concepts) are applied, so a field that they hide is not in the message. A getter does not see the user of the request: `$context.User()` is empty.
 - The password of a user is never in a message.
 
 <Callout type="warn" title="Personal data">
@@ -119,6 +111,12 @@ A webhook for `user` sends names and email addresses to the receiver. Select thi
 ### Large records
 
 If a message would have more than 256 KB, or if a getter fails, `data` has only the ID of the record and the message has `"truncated": true`. Read the record with the API then.
+
+### Changes of many records
+
+One change can update or delete thousands of records at once. Every record gets its own message, but the messages of one change have at most about 8 MB together, for all records and webhooks. The messages after that have only the ID of the record and `"truncated": true`. No message is left out.
+
+A webhook sends the messages one by one, at most 4 at the same time. If the receiver needs 100 ms for each, 3,000 messages take more than a minute.
 
 ## Verify a message
 
@@ -227,6 +225,7 @@ After 10 attempts, about 21 hours, the delivery has failed. You can still send i
 - If the answer has a `Retry-After` header with a longer time, that time is used, up to 12 hours.
 - The status `410` turns the webhook off, because the receiver does not want messages anymore.
 - A webhook is also turned off after 5 days with at least 10 failed attempts and no success. The list of webhooks shows the reason, and there is a warning in the log.
+- A webhook is also turned off if more than 100,000 messages wait for it, because the receiver accepts fewer than the changes create. This is checked once a minute, so there can be some more.
 
 While a webhook is off, there are no new messages for it. Those that were not sent yet wait until you turn it on again. They are deleted after `WEBHOOK_RETENTION_DAYS`.
 
@@ -239,6 +238,10 @@ Click **Deliveries** on the page of the webhooks to see the messages with their 
 **Send again** sends a message with the same ID and content. A receiver that ignores duplicates ignores it if it has handled the message before.
 
 Finished deliveries are deleted after 14 days. They contain copies of your content, so do not keep them longer than you need them.
+
+### Size of the database
+
+Every message is a row in the table `_webhook_deliveries` with the whole record, until it is deleted. For example, 10,000 changes a day of records with 5 KB and one webhook need about 700 MB after 14 days. Set `WEBHOOK_RETENTION_DAYS` to a lower value if that is too much, and select only the schemas and events that the receiver needs.
 
 ## Rotate the secret
 
@@ -266,7 +269,7 @@ The activity log shows who created, changed and deleted a webhook. The secret is
 
 ## API
 
-These routes need the access token of a user with a root role. Other users get `403`. If webhooks are off, everyone gets `403`. The [SDK](/docs/sdk#webhooks) has methods for them.
+These routes need the access token of a user with a root role. Other users and API keys get `403`. If webhooks are off, everyone gets `403`. The [SDK](/docs/sdk#webhooks) has methods for them.
 
 | Method | Path | Description |
 | --- | --- | --- |
