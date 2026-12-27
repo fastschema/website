@@ -117,3 +117,40 @@ APP_PLUGIN_TIMEOUT=30
 - A stopped function fails with the error `interrupted`.
 - The time of database queries counts. A running query is not cancelled, the function stops when the query returns.
 - For an `async` function, the limit applies to the code before the first `await`, and again to the rest.
+- The time of `fetch` and `$mailer().Send()` counts. A request is canceled when the time is over. A mail may still be sent.
+- If a function changes the database, the hooks of this change have their own time limit.
+
+## Slow Calls and Transactions
+
+The hooks `OnPreDBCreate`, `OnPreDBUpdate` and `OnPreDBDelete` run in the transaction of the change. The hooks after a change run in it too if the transaction has more than one change, for example one from `$db().Tx()`. The transaction stays open until the hook returns.
+
+If such a hook waits 5 seconds for an API:
+
+- The connection to the database is in use for 5 seconds. When all connections wait, other requests wait as well. See `DB_MAX_OPEN_CONNS`.
+- The rows that the transaction has changed stay locked. SQLite only allows one writer, so all other changes wait after the first change of the transaction.
+- If the API does not answer, the hook fails and the change is rolled back.
+- If the transaction is rolled back later, the call to the API or the mail can not be undone.
+
+So call an API in a hook only if the change depends on the answer, and set a short `timeout`. In all other cases:
+
+- Call the API in a resource handler, before or after the change and outside of a transaction.
+- Or save what has to be done in a schema of your own, and do it later in a resource that a scheduler calls.
+
+```js
+const pay = async ctx => {
+  // The API is called first, without a transaction.
+  const res = await fetch('https://api.example.com/payments', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + $secret('EXAMPLE_API_KEY') },
+    body: JSON.stringify({ order: ctx.ArgInt('id') }),
+  });
+  if (!res.ok) {
+    throw new Error('the payment failed');
+  }
+
+  const { reference } = await res.json();
+  $db().Builder('order').Where({ id: ctx.ArgInt('id') }).Update(ctx, { payment: reference });
+
+  return { reference };
+};
+```
