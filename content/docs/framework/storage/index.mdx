@@ -229,15 +229,25 @@ curl -X POST "http://localhost:8000/api/file/upload?disk=documents" \
 
 `disk` can be the default disk or a private disk. Every other name gives the error `422`. Without `disk`, the file is saved on the default disk. The default disk can be private, too.
 
-`GET /api/file/disks` returns the names of the private disks to users with the permission `api.file.upload`:
+A [rule](/docs/backend/access-control) of the permission `api.file.upload` can read the name with `$context.Arg("disk")`. This rule allows only uploads to one disk:
 
-```json
-{ "data": { "private": ["documents"], "default_private": false } }
+```js
+$context.Arg("disk") == "documents"
 ```
 
-A [rule](/docs/backend/access-control) of the permission `api.file.upload` can read the name with `$context.Arg("disk")`.
+`GET /api/file/disks` tells which disks the user can select. It needs the permission `api.file.upload`, and it checks the rule for each disk. This is the answer for the rule above:
 
-If a private disk is configured, the media library of the dashboard asks if new files are private. It marks private files, and it does not insert them into a rich text, because readers would not see them after the link has expired.
+```json
+{ "data": { "private": ["documents"], "default_private": false, "default_allowed": false } }
+```
+
+| Field | Description |
+| --- | --- |
+| `private` | The private disks that the user may upload files to. |
+| `default_allowed` | The user may upload files without `disk`. |
+| `default_private` | Files that are uploaded without `disk` are private. |
+
+If a private disk is configured, the media library of the dashboard asks if new files are private. It shows only the disks that the user can select. It marks private files, and it does not insert them into a rich text, because readers would not see them after the link has expired.
 
 ### Links
 
@@ -261,6 +271,8 @@ Browsers display only images, audio, video, plain text and PDF files. They save 
 
 A link is in every answer of the content API that contains the file, also if the file is loaded through a relation, such as the attachments of a post. A role needs `api.content.file.list` or `api.content.file.detail` in both cases. If guests have one of these permissions, everybody gets links to private files.
 
+The dashboard asks for a new link when somebody opens, downloads or copies a private file, and when the link of a preview has expired. It reads the single file for this, so give the role `api.content.file.detail`, too. Without this permission, the dashboard looks for the file in the list. This does not work if a rule of `api.content.file.list` replaces the filter of the request.
+
 A rule that limits the list of files to the own files does not apply to files that are loaded through a relation of another schema. Limit that schema, too.
 
 Realtime events and the audit log contain the record without `url`. A client that gets an event reads the record with the content API to get a link. Hooks and plugins that read files from the database get no `url` either. They ask for one:
@@ -283,6 +295,18 @@ const link = $files().URL(id, { download: true });
 | Local | FastSchema sends the file. It supports `Range`, `ETag` and `Last-Modified`. |
 | S3 | FastSchema checks the link and redirects to a presigned URL of the store that works for one minute. The store sends the file. |
 | S3 with `"proxy": true` | FastSchema reads the file from the store and sends it. |
+
+FastSchema sends the content type and `Content-Disposition` of a file in all three cases, and these headers, if it sends the file itself:
+
+| Header | Local, `"proxy": true` | Redirect to S3 |
+| --- | --- | --- |
+| `X-Content-Type-Options: nosniff` | Yes | Only on the redirect |
+| `Content-Security-Policy: sandbox` | Yes | Only on the redirect |
+| `Referrer-Policy: no-referrer` | Yes | Only on the redirect |
+
+A store can not add these three headers to a presigned URL. Files that a browser could run, such as HTML, SVG and XML, are still safe: The presigned URL sets the type `application/octet-stream` and `Content-Disposition: attachment`, so a browser saves them. Nobody can change these values, because they are part of the signature. The address of the file is also the one of the store, not the one of your app. Use `proxy` if your rules need the headers on every file.
+
+A browser can reuse a file until its link expires. If the disk redirects, it is 30 seconds at most, because every redirect has a new presigned URL. The browser then loads the file from the store again.
 
 A list of files sends no request to the store. FastSchema sends one request to the store when somebody opens a link, to check that the file exists. Use `proxy` if clients can not reach the store, for example because it is in a private network. All data then goes through the app.
 
