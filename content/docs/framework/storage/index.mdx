@@ -357,7 +357,7 @@ Lists and pages often show images much smaller than they are. With `thumbnails` 
 | `sizes.<name>.width`, `sizes.<name>.height` | - | The largest width and height in pixels, up to 4096. One of them can be missing. |
 | `sizes.<name>.fit` | `inside` | `inside` shows all of the image. `cover` fills the size and cuts off what is outside of it, so it needs a width and a height. |
 | `max_pixels` | `40000000` | Images with more pixels get no thumbnails. The maximum is 250 million. See [memory](#memory-and-limits). |
-| `concurrency` | `2` | How many images the app decodes at the same time, up to 64. |
+| `concurrency` | `2` | How many images the app decodes at the same time, up to 64. Large images can wait for each other. |
 
 The app does not start if one of these settings is not valid. In Go, the settings are in `StorageConfig.Thumbnails`. List the disks there too, because a `StorageConfig` without disks has no default disk.
 
@@ -406,40 +406,58 @@ const link = $files().Thumbnail(id, "small");
 | Link | Stays the same until the settings of the size change | Expires like the [link to the file](#links) |
 | Cache | 30 days, also in a CDN | Until the link expires, only in the browser |
 
-A link to a thumbnail does not open the original. It stops to work when the file is deleted or in the trash, but copies can stay in the caches of browsers and of a CDN. The links of all disks are signed with a key made from `APP_KEY`, so public links change with it too.
+A link to a thumbnail does not open the original. It stops working when the file is deleted or in the trash, but copies can stay in the caches of browsers and of a CDN. The links of all disks are signed with a key made from `APP_KEY`, so public links change with it too.
 
 | Status | Reason |
 | --- | --- |
 | `403` | The link to a private image has expired or was changed. |
 | `404` | The file or the size does not exist, or the link to a public image was changed. |
-| `422` | The file is damaged, too large or not an image. The app remembers this for 10 minutes. |
-| `503` | Too many thumbnails are being made. Try again after the seconds in `Retry-After`. A request waits up to 20 seconds before. |
+| `422` | The file is damaged, over one of the [limits](#memory-and-limits), or of a kind that can not be decoded. The app remembers this for 10 minutes. |
+| `500` | The storage has failed, which the app remembers for 1 minute, or the image needed more than 30 seconds, which it remembers for 10 minutes. |
+| `503` | Too many thumbnails are being made. Try again after the seconds in `Retry-After`. A request waits up to 20 seconds before. Above 1000 waiting requests, the answer comes at once. |
 
 ### Stored files
 
 A thumbnail is made for its first request, so images that you already have get thumbnails too. It is then stored in the directory `.thumbnails` of the disk of its file. All instances of the app that use this disk share it. FastSchema always sends thumbnails itself, also those of an S3 disk.
 
 - When a file is deleted, its thumbnails are deleted with it. On S3, the access key needs the permission to list the bucket for this.
+- **If you turn off the thumbnails for good, or change `APP_KEY`, delete the directory `.thumbnails` on every disk.** The app can not find the old thumbnails then, so those of files that are deleted later would stay.
+- The names in this directory are made with a key from `APP_KEY`, so nobody can guess them. FastSchema does not serve the directory under the `public_path` of a disk. A public bucket, or another web server in front of the files, can serve it to somebody who knows a name.
 - If you change a size, new thumbnails are made. The old ones stay until their file is deleted.
-- You can delete the directory `.thumbnails` at any time, for example after you have changed a size or turned off the thumbnails. The app makes the files again when it needs them.
+- You can delete the directory `.thumbnails` at any time, for example after you have changed a size. The app makes the files again when it needs them.
 - The path of a file record can not be in this directory. Such a request gives the error `422`.
 - If you replace the content of a file outside of FastSchema, delete the directory, because the app does not notice the change.
 
 ### Memory and limits
 
-The app reads the header of an image first. It refuses the image if it has more than `max_pixels`, if a side is longer than 65535 pixels, if the file is larger than 100 MB, or if decoding needs more than 12 bytes for each pixel of `max_pixels`. With the default settings, this is at most 480 MB for one image and 960 MB for two at the same time. The usual formats need much less:
+The app reads the header of an image first. It refuses the image if
 
-| Image | Time | Memory of the process |
+- it has more than `max_pixels`,
+- a side is longer than 65535 pixels,
+- the file is larger than 100 MB,
+- or decoding needs more than 12 bytes for each pixel of `max_pixels`. Some rare kinds need more than that for each pixel, so they can have fewer pixels. With the default settings these are progressive JPEG files with full color above 25 million pixels, and with CMYK colors above 20 million.
+
+A JPEG with far more scans than usual encoders write is refused while it is read. A few valid files are refused because the decoder can not read them, such as progressive JPEG files with restart markers.
+
+All images that are decoded at the same time share one limit for the memory. It is 12 bytes for each pixel of `max_pixels`, but at least 150 MB and 5 bytes for each pixel, and the memory for one thumbnail of the largest size. With the default settings and sizes up to 1600 x 1600 pixels, this is about 530 MB, also with a higher `concurrency`. Images that need more than what is free wait. The app itself needs memory too, about 40 MB in this measurement:
+
+| Image | Time | Largest memory of the process |
 | --- | --- | --- |
-| JPEG, 12 million pixels | 0.4 s | 22 MB |
-| Progressive JPEG with full color, 12 million pixels | 1.2 s | 177 MB |
-| PNG, 12 million pixels | 0.9 s | 51 MB |
-| JPEG, 40 million pixels | 2.8 s | 62 MB |
-| PNG, 40 million pixels | 3.8 s | 158 MB |
-| Ten JPEG with 12 million pixels, `concurrency` 2 | 1.8 s | 94 MB |
-| Ten JPEG with 40 million pixels, `concurrency` 2 | 5.9 s | 294 MB |
+| JPEG, 12 million pixels | 0.7 s | 65 MB |
+| Progressive JPEG with full color, 12 million pixels | 1.3 s | 220 MB |
+| PNG, 12 million pixels | 1.2 s | 95 MB |
+| JPEG, 40 million pixels | 2.6 s | 107 MB |
+| Progressive JPEG, 40 million pixels | 3.5 s | 336 MB |
+| PNG, 40 million pixels | 3.8 s | 202 MB |
+| PNG with 16 bits and interlacing, 30 million pixels | 2.4 s | 507 MB |
+| Progressive JPEG with CMYK colors, 19 million pixels | 4.2 s | 497 MB |
+| Ten JPEG with 12 million pixels at once | 4.7 s | 128 MB |
+| Ten JPEG with 40 million pixels at once | 13.9 s | 173 MB |
+| Eight progressive JPEG with 40 million pixels at once | 20.2 s | 338 MB |
 
-These are the values of one computer with local files. A server with little memory should have a lower `max_pixels`: `16000000` needs at most 192 MB for one image. If the usual photos of your users have more pixels, raise it. The limit for one image is 30 seconds.
+These are the values of one computer with local files, `concurrency` 2 and a size of 1600 x 1600 pixels. In the last row the images are decoded one after the other, and a request that had waited for 20 seconds got the status `503`.
+
+A server with little memory should have a lower `max_pixels`: `16000000` needs about 280 MB with the same sizes. If the usual photos of your users have more pixels, raise it. The limit for one image is 30 seconds. The slowest files that are accepted took about 5 seconds here.
 
 The links make the answers larger. A list of 100 images with two sizes has 70 KB instead of 34 KB before compression, and took 13 ms instead of 8 ms.
 
