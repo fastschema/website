@@ -414,7 +414,7 @@ A link to a thumbnail does not open the original. It stops working when the file
 | `404` | The file or the size does not exist, or the link to a public image was changed. |
 | `422` | The file is damaged, over one of the [limits](#memory-and-limits), or of a kind that can not be decoded. The app remembers this for 10 minutes. |
 | `500` | The storage has failed, which the app remembers for 1 minute, or the image needed more than 30 seconds, which it remembers for 10 minutes. |
-| `503` | Too many thumbnails are being made. Try again after the seconds in `Retry-After`. A request waits up to 20 seconds before. Above 1000 waiting requests, the answer comes at once. |
+| `503` | Too many thumbnails are being made. Try again after the seconds in `Retry-After`. A request waits up to 20 seconds before, and the image stays in the queue for up to 2 minutes, so that a later request finds the thumbnail. The answer comes at once if 1000 thumbnails or 3000 requests are waiting. |
 
 ### Stored files
 
@@ -435,11 +435,13 @@ The app reads the header of an image first. It refuses the image if
 - it has more than `max_pixels`,
 - a side is longer than 65535 pixels,
 - the file is larger than 100 MB,
-- or decoding needs more than 12 bytes for each pixel of `max_pixels`. Some rare kinds need more than that for each pixel, so they can have fewer pixels. With the default settings these are progressive JPEG files with full color above 25 million pixels, and with CMYK colors above 20 million.
+- or decoding needs more than 12 bytes for each pixel of `max_pixels`. Some rare kinds need more than that for each pixel, so they can have fewer pixels. With the default settings these are progressive JPEG files with full color above 32 million pixels, with RGB colors above 25 million, and with CMYK colors above 20 million.
+
+One size of a very long image can need too much memory, for example an image of 600 x 65000 pixels and a size with only a width of 600 pixels. Only this size gets the status `422` then.
 
 A JPEG with far more scans than usual encoders write is refused while it is read. A few valid files are refused because the decoder can not read them, such as progressive JPEG files with restart markers.
 
-All images that are decoded at the same time share one limit for the memory. It is 12 bytes for each pixel of `max_pixels`, but at least 150 MB and 5 bytes for each pixel, and the memory for one thumbnail of the largest size. With the default settings and sizes up to 1600 x 1600 pixels, this is about 530 MB, also with a higher `concurrency`. Images that need more than what is free wait. The app itself needs memory too, about 40 MB in this measurement:
+All images that are decoded at the same time share one limit for the memory. It is 12 bytes for each pixel of `max_pixels`, but at least 150 MB and 5 bytes for each pixel, and the memory for one thumbnail of the largest size. With the default settings and sizes up to 1600 x 1600 pixels, this is about 530 MB, also with a higher `concurrency`. Images that need more than what is free wait, and the images behind them wait too. The app itself needs memory too, about 40 MB in this measurement:
 
 | Image | Time | Largest memory of the process |
 | --- | --- | --- |
@@ -457,7 +459,9 @@ All images that are decoded at the same time share one limit for the memory. It 
 
 These are the values of one computer with local files, `concurrency` 2 and a size of 1600 x 1600 pixels. In the last row the images are decoded one after the other, and a request that had waited for 20 seconds got the status `503`.
 
-A server with little memory should have a lower `max_pixels`: `16000000` needs about 280 MB with the same sizes. If the usual photos of your users have more pixels, raise it. The limit for one image is 30 seconds. The slowest files that are accepted took about 5 seconds here.
+A server with little memory should have a lower `max_pixels`: `16000000` needs about 280 MB with the same sizes. If the usual photos of your users have more pixels, raise it. The limit for decoding an image, and for making the thumbnail, is 30 seconds. The slowest files that are accepted took about 5 seconds here for a size of 300 pixels, and about 12 seconds for a transparent image and a size of 4096 pixels.
+
+Somebody who may upload files can keep the app busy with new images that need much time. Thumbnails that are not stored yet then come late or get the status `503`, also those of other users. Stored thumbnails and all other requests are not affected. Give the permission to upload only to users that you trust with this.
 
 The links make the answers larger. A list of 100 images with two sizes has 70 KB instead of 34 KB before compression, and took 13 ms instead of 8 ms.
 
