@@ -60,7 +60,14 @@ The table is not part of the content API, the Admin Panel, the activity log, web
 
 A change is stored before the tables are migrated. If the app stops in between, for example because of a power failure, the next start completes the change. If that is not possible, the app logs the reason, marks the version as failed and starts with the schemas from before.
 
-If two fields exchange their names in this change, the names cannot always show whether that was done. The app then renames nothing, and the log names the columns. If the content is under the wrong names, stop the app and exchange the columns in the database.
+If the app stopped while it renamed tables and columns, the next start finds out from the names in the database what was done. This is not always possible:
+
+- Two fields have exchanged their names. The names are the same before and after that.
+- An older version of the app, or `SCHEMA_STORE=files`, was used after the renames. It has created tables or columns with the old names again, and they have content now.
+
+The app then does not guess. It leaves these names as they are and starts with the schemas from before, and the log names the tables and columns with both names. If the content is under the wrong names, stop the app and rename them in the database.
+
+Do not use an older version of the app until the next start has completed the change. What it writes to a table or column that has already got the name of another one cannot be told apart later.
 
 If the app was killed, the next start can wait up to 15 seconds before it continues, because the old process could still be running.
 
@@ -70,7 +77,7 @@ If a change fails, the app undoes its renames of tables and columns and goes bac
 
 With `SCHEMA_STORE=files`, the content can then stay under the new names, next to empty tables and columns with the old ones. The log names them: compare them in the database, and rename the ones with the content back before you restart the app or change a schema.
 
-With `SCHEMA_STORE=database`, the renames are stored with the change. The next change of a schema undoes them first, and gets the status `503` if that is still not possible. A restart completes the change instead. If a table or column exists with both names and it is not clear which one has the content, the app renames nothing and the log names both.
+With `SCHEMA_STORE=database`, the renames are stored with the change. The next change of a schema undoes them first, and gets the status `503` if that is still not possible. A restart completes the change instead. If it is not clear which name has the content, the app renames nothing, and the log names the tables and columns with both names.
 
 ### If the current version is damaged
 
