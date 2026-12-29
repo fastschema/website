@@ -62,11 +62,13 @@ A change is stored before the tables are migrated. If the app stops in between, 
 
 If the app was killed, the next start can wait up to 15 seconds before it continues, because the old process could still be running.
 
-### If the database is away during a change
+### If a change fails
 
-If a change fails, the app goes back to the schemas from before and undoes the renames of tables and columns. If the database cannot be reached for some seconds, the log names the tables and columns that may still have their new names. Until they are renamed back, changes of the schemas get the status `503`. The app tries it again with each of them.
+If a change fails, the app undoes its renames of tables and columns and goes back to the schemas from before. This can fail, for example if the database cannot be reached.
 
-With `SCHEMA_STORE=database`, a restart helps as well: it completes the change. With `SCHEMA_STORE=files`, do not restart the app before this is done, because the start creates empty tables and columns with the old names. If that happened, the log of the start names them. Stop the app and rename the ones with the content in the database.
+With `SCHEMA_STORE=files`, the content can then stay under the new names, next to empty tables and columns with the old ones. The log names them: compare them in the database, and rename the ones with the content back before you restart the app or change a schema.
+
+With `SCHEMA_STORE=database`, the renames are stored with the change. The next change of a schema undoes them first, and gets the status `503` if that is still not possible. A restart completes the change instead. If a table or column exists with both names and it is not clear which one has the content, the app renames nothing and the log names both.
 
 ### If the current version is damaged
 
