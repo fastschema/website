@@ -60,6 +60,8 @@ The table is not part of the content API, the Admin Panel, the activity log, web
 
 A change is stored before the tables are migrated. If the app stops in between, for example because of a power failure, the next start completes the change. If that is not possible, the app logs the reason, marks the version as failed and starts with the schemas from before.
 
+If two fields exchange their names in this change, the names cannot always show whether that was done. The app then renames nothing, and the log names the columns. If the content is under the wrong names, stop the app and exchange the columns in the database.
+
 If the app was killed, the next start can wait up to 15 seconds before it continues, because the old process could still be running.
 
 ### If a change fails
