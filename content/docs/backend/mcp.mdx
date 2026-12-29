@@ -139,7 +139,7 @@ If the REST API refuses a request, the tool returns the same status and error, s
 | Fields in `select` | 100 |
 | Related records of a relation, for each record | 20 |
 | Levels of a selected field, such as `author.country.name` | 3 |
-| Size of a request | 1 MiB, not compressed |
+| Size of a request | 1 MiB, not compressed. A smaller `MAX_REQUEST_BODY_SIZE` also counts |
 | Data of an answer | 256 KiB. A larger answer is an error that asks for fewer fields or records |
 | Requests of a key at the same time, on each instance | 8, others get `429` |
 | Time of a call | 30 seconds |

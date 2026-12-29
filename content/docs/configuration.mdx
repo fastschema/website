@@ -78,7 +78,7 @@ APP_DASH_URL=https://myapp.ltd/dash
 | `OUTBOUND_ALLOWED_NETWORKS` | - | Comma-separated IP addresses or CIDR ranges that plugins and webhooks can reach although they are not public. See [Internal addresses](#internal-addresses). |
 | `APP_WEBSOCKET_ORIGINS` | - | Comma-separated origins whose pages may open websockets with the cookie of a user. The host of the app, `APP_BASE_URL` and `APP_DASH_URL` are always allowed, `*` allows all. |
 | `APP_MAX_WEBSOCKET_CONNECTIONS` | `10000` | How many websockets can be open at once. `-1` for no limit. |
-| `MAX_REQUEST_BODY_SIZE` | `4194304` | Largest size of a request in bytes. This also limits uploads. |
+| `MAX_REQUEST_BODY_SIZE` | `4194304` | Largest size of a request in bytes, 4 MB by default. This also limits uploads, the decompressed data of a compressed request, and apps that are [served with `net/http`](/docs/framework/application#serve-with-nethttp). A larger request gets `413`. `0` means the default. |
 
 ### Database
 
