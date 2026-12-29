@@ -118,9 +118,35 @@ app.AddMiddlewares(func(c fs.Context) error {
 
 </Callout>
 
+### Docker
+
+The image has no `HEALTHCHECK`, because it does not know the port of your app and what has to happen if a check fails. It contains `wget`, so you can add a check when you start the container:
+
+```sh
+docker run -d -p 8000:8000 -v ./data:/fastschema/data \
+  --health-cmd 'wget -q -O /dev/null "http://127.0.0.1:${APP_PORT:-8000}/health/live" || exit 1' \
+  --health-interval 30s --health-timeout 5s --health-start-period 60s \
+  ghcr.io/fastschema/fastschema:latest
+```
+
+Or add it to an image of your own:
+
+```dockerfile title="Dockerfile"
+FROM ghcr.io/fastschema/fastschema:latest
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+  CMD wget -q -O /dev/null "http://127.0.0.1:${APP_PORT:-8000}/health/live" || exit 1
+```
+
+Before you add a check:
+
+- It only knows an `APP_PORT` that is a variable of the container. If the port is set in `data/.env` or in the Go code of your app, write the port into the check. Otherwise the container becomes unhealthy although the app works.
+- Set the start period to more than the time that your migrations need.
+- Docker only shows the state of an unhealthy container and does not restart it. Docker Swarm replaces it, so use `/health/live` there: `/health/ready` also fails if the database is down, and a new container does not help then.
+
 ### Docker Compose
 
-The image contains `wget`. Services that need the app can wait until it is ready:
+Services that need the app can wait until it is ready:
 
 ```yaml title="compose.yaml"
 services:
@@ -144,7 +170,7 @@ services:
         condition: service_healthy
 ```
 
-Change the port in the check if you set `APP_PORT`.
+Change the port in the check if you set `APP_PORT`, `data/.env` or the Go code of your app to another one. The limits of the section above also apply here.
 
 ### Kubernetes
 
