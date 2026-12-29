@@ -543,7 +543,7 @@ https://cms.example.com/api/auth/corp/callback
 
 The dashboard then has a button "Login with Example Inc.". The steps of the login are the same as [above](#social--oauth-login), and it also works for the [CLI login](#cli--native-app-login-rfc-8252). FastSchema uses the authorization code flow with PKCE (S256) and a nonce.
 
-You can add several providers. The name can have lower case letters, digits and `-`, and must not be one of another provider or route, such as `google`, `local` or `cli`. Do not change the name later, and do not use it for another provider, because the accounts belong to it.
+You can add several providers. The name can have lower case letters, digits and `-`, and must not be one of another provider or route, such as `google`, `local` or `cli`. A provider in your own Go code whose name differs only in upper and lower case is refused, too. Do not change the name later, and do not use it for another provider, because the accounts belong to it.
 
 ### Settings
 
@@ -659,7 +659,7 @@ Some providers never send `email_verified`, for example Microsoft Entra ID. With
 
 ### A new address of the provider
 
-The first login stores the `issuer` for the name of the provider. If you change `issuer` later, all logins with this name are refused with `401`, and the log tells both issuers. The same ID (`sub`) can be another person at another provider, who would get into the account.
+The first login stores the `issuer` for the name of the provider, also if the login is then refused, for example by the registration policy. If you change `issuer` later, all logins with this name are refused with `401`, and the log tells both issuers. The same ID (`sub`) can be another person at another provider, who would get into the account.
 
 If it is the same provider with a new address, name the old one:
 
@@ -671,15 +671,22 @@ If it is the same provider with a new address, name the old one:
 }
 ```
 
-The next login replaces the stored issuer, and the log has a warning about it. The setting only works if it is equal to the stored issuer. After that it has no effect, so it can stay, but it is better to remove it. An instance that still has the old `issuer` refuses logins from then on. To go back, swap the two values.
+The next login replaces the stored issuer, and the log has a warning about it. The setting only works if it is equal to the stored issuer. An instance that still has the old `issuer`, and no `previous_issuer`, refuses logins from then on. Remove the setting when all instances have the new `issuer` and one login worked.
+
+To go back, swap the two values. While some instances have the new values and others the swapped ones, each accepts the issuer of the other. Logins work at all of them, but the stored issuer changes back and forth, with a warning in the log each time. This ends when all instances have the same values.
 
 <Callout type="warn" title="previous_issuer">
 
 Only use it if every user has the same ID at both addresses, for example after a move to another domain. Never use it to change to another provider, or to a new realm or tenant. Someone there with the ID of another user gets the account of that user, also the one of an administrator. For another provider, add an entry with a new name.
 
+There is one exception: as long as no account of this provider exists, nobody can get the account of somebody else. After a test with a wrong `issuer`, you can set the wrong one as `previous_issuer`. The log of the refused login tells if there are no accounts.
+
 </Callout>
 
-Logins are also refused if there are already accounts with the name of the provider before its first login, for example of a provider with this name in your own Go code. Use another name then.
+Logins are also refused if there are accounts with the name of the provider, but no stored issuer. There are two reasons:
+
+- The accounts are older than the first login, for example of a provider with this name in your own Go code. Use another name. For the same reason, you cannot create accounts for a provider in advance.
+- The users were copied into another database without the table `_auth_issuers`. Copy this table together with the users.
 
 ### ID tokens of native apps
 
@@ -700,6 +707,8 @@ The answer has the tokens of FastSchema. The ID token must be for `client_id` or
 
 The answer of a failed login does not tell the reason. It is in the log of the server, after `auth provider <name>:`.
 
+If the provider refuses a request of the server, the log only has the status and the error code, such as `400 Bad Request: invalid_grant`. The description is left out, because some providers repeat the request there, with the client secret or a token. You find it in the log of the provider, for example under **Events** in Keycloak if they are turned on.
+
 | Problem | Reason |
 | --- | --- |
 | The provider shows an error about the redirect URI | The callback URL at the provider is different. Compare `APP_BASE_URL`, the name of the provider, and `http` with `https`. |
@@ -709,7 +718,7 @@ The answer of a failed login does not tell the reason. It is in the log of the s
 | The account has no email, or the admin role of `AUTH_ADMIN_EMAILS` is missing | The provider does not send `email_verified` as `true`, or the scope `email` is missing. |
 | `Your account has no access to the dashboard` | New accounts have the default role. Give the user another one, or use `AUTH_ADMIN_EMAILS` for the first administrator. |
 | `Looks like you already have an account with this email` | Another account has the email, for example a local one. Accounts are not connected. |
-| `Login with this provider is not possible` (`401`) | The `issuer` has changed, or there were accounts with this name before. See [above](#a-new-address-of-the-provider). |
+| `Login with this provider is not possible` (`401`) | The `issuer` has changed, or there are accounts with this name but no stored issuer. See [above](#a-new-address-of-the-provider). |
 | Logins with Microsoft Entra ID answer `503` | The issuer must be the one of your tenant, `https://login.microsoftonline.com/<tenant-id>/v2.0`. The addresses with `common` or `organizations` do not work. |
 | The certificate of the provider is refused | Add your own certificate authority to the system of the server. On Linux, `SSL_CERT_FILE` can also name the file. |
 
