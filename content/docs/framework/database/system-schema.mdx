@@ -742,6 +742,8 @@ The expression can access the following variables:
 
 Using the `fs.setter` tag, you will be able to customize the field value before saving it to the database.
 
+In an update, the setter gets the plain value of the field or its value in `$set`, and runs once. `$add` and `$clear` do not pass their value to the setter: `$add` adds to the stored value, and `$clear` sets the field to `null`.
+
 Some common use cases for the setter method are:
 
 - Setting the default value for the field.

@@ -70,6 +70,8 @@ The request body is a JSON object with the schema fields as keys and their value
 
 ## Validation
 
+A number for an integer field must be a [whole number](/docs/concepts#whole-numbers).
+
 If a value breaks the [validation rules](/docs/concepts#validation-rules) of its field, the record is not created. The answer has the status `422`, the code `VALIDATION_FAILED` and all fields that have to be corrected:
 
 ```json

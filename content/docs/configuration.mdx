@@ -67,6 +67,7 @@ APP_DASH_URL=https://myapp.ltd/dash
 | `APP_TRUSTED_PROXIES` | - | Comma-separated IP addresses or CIDR ranges of your reverse proxies. The client IP is taken from `X-Forwarded-For` only if a request comes from one of them. |
 | `APP_SHUTDOWN_TIMEOUT` | `10` | Seconds to wait for running requests when the app stops. Keep it below the stop timeout of your container. |
 | `APP_PLUGIN_TIMEOUT` | `0` | Seconds that a function of a plugin can run in a request or a hook. `0` for no limit. See [Execution Time](/docs/plugins/rules#execution-time). |
+| `APP_PLUGIN_RESTRICT_FILES` | `false` | `true` lets a plugin only read the files in its own directory, and write no files. Recommended if your plugins do not need other files. See [Access to Files](/docs/plugins#access-to-files). |
 | `APP_PLUGIN_JOBS` | `true` | `false` runs no [jobs](/docs/plugins/jobs) of plugins on this instance. |
 | `APP_PLUGIN_MAX_JOBS` | `4` | How many jobs of plugins run at the same time on this instance. Others wait. |
 | `APP_PLUGIN_FETCH_HOSTS` | - | Comma-separated hosts that plugins can call with `fetch`, such as `api.example.com` or `*.example.com`. `*` allows all hosts, empty turns `fetch` off. See [Hosts and ports](/docs/plugins/apis#hosts-and-ports). |
@@ -78,7 +79,7 @@ APP_DASH_URL=https://myapp.ltd/dash
 | `OUTBOUND_ALLOWED_NETWORKS` | - | Comma-separated IP addresses or CIDR ranges that plugins and webhooks can reach although they are not public. See [Internal addresses](#internal-addresses). |
 | `APP_WEBSOCKET_ORIGINS` | - | Comma-separated origins whose pages may open websockets with the cookie of a user. The host of the app, `APP_BASE_URL` and `APP_DASH_URL` are always allowed, `*` allows all. |
 | `APP_MAX_WEBSOCKET_CONNECTIONS` | `10000` | How many websockets can be open at once. `-1` for no limit. |
-| `MAX_REQUEST_BODY_SIZE` | `4194304` | Largest size of a request in bytes. This also limits uploads. |
+| `MAX_REQUEST_BODY_SIZE` | `4194304` | Largest size of a request in bytes, 4 MB by default. This also limits uploads, the decompressed data of a compressed request, and apps that are [served with `net/http`](/docs/framework/application#serve-with-nethttp). A larger request gets `413`. `0` means the default. |
 
 ### Database
 
@@ -296,9 +297,10 @@ For example, to enable the `github` and `google` providers:
 
 ```go
 type StorageConfig struct {
-	DefaultDisk  string        `json:"default_disk"`
-	Disks        []*DiskConfig `json:"disks"`
-	LinkLifetime int           `json:"link_lifetime"`
+	DefaultDisk  string            `json:"default_disk"`
+	Disks        []*DiskConfig     `json:"disks"`
+	LinkLifetime int               `json:"link_lifetime"`
+	Thumbnails   *ThumbnailsConfig `json:"thumbnails"`
 }
 ```
 
@@ -342,6 +344,31 @@ If there is no disk configuration, the application will use the default disk con
 | `link_lifetime` | `600` | The seconds that a link to a private file works, up to `604800` (7 days). It wins over `STORAGE_LINK_LIFETIME`. |
 | `private` | `false` | The files of the disk have no public URL. A private disk needs a `name`, and can not have a `public_path` or a public `acl`. See [private files](/docs/framework/storage#private-files). |
 | `proxy` | `false` | Only for a private S3 disk. The app sends the files itself instead of redirecting to the store. |
+| `thumbnails` | - | The sizes of small versions of the images. Without it, there are none. See [thumbnails](/docs/framework/storage#thumbnails). |
+| `thumbnails.max_pixels` | `40000000` | Images with more pixels get no thumbnails. It also limits the memory for decoding, see [memory](/docs/framework/storage#memory-and-limits). |
+| `thumbnails.concurrency` | `2` | How many images the app decodes at the same time. Large images can wait for each other. |
+
+This makes thumbnails with one size:
+
+```json
+{
+  "default_disk": "public",
+  "disks": [
+    {
+      "name": "public",
+      "driver": "local",
+      "root": "./public",
+      "public_path": "/files",
+      "base_url": "http://localhost:8000/files"
+    }
+  ],
+  "thumbnails": {
+    "sizes": {
+      "small": { "width": 400, "height": 400 }
+    }
+  }
+}
+```
 
 ## MAIL
 
