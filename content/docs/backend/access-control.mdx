@@ -55,6 +55,8 @@ A User should belong to one or many roles. You can assign roles to the user by u
 
 At the first time you run the FastSchema, it will create three default roles: `admin`, `user`, and `guest`. You can manage the roles by going to the Admin Panel and clicking on the **Roles & Permissions** link under the **Settings** menu.
 
+Requests cannot delete a default role or remove its `system` flag, and the `admin` role keeps its `root` flag. The answer is `400`, also for root users.
+
 You can create new roles, assign permissions to the roles, and assign roles to the users.
 
 <Callout type="info" title="Root Role">
