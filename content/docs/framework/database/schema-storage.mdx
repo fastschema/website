@@ -48,6 +48,8 @@ The files are an up-to-date copy, so remove the variable and restart the app. If
 ./fastschema schema status
 ```
 
+FastSchema v0.19 and older only know the files. If you changed the schemas with such a version, run [an import](#import) before you start the app with `SCHEMA_STORE=database` again. Otherwise the app uses the older schemas of the database.
+
 ## Versions
 
 Every change of the schemas is a new version with all schemas. The database keeps the last 50, or as many as you set with `SCHEMA_KEEP_VERSIONS`. All schemas together can have up to 5 MB.
@@ -60,6 +62,12 @@ A change is stored before the tables are migrated. If the app stops in between, 
 
 If the app was killed, the next start can wait up to 15 seconds before it continues, because the old process could still be running.
 
+### If the database is away during a change
+
+If a change fails, the app goes back to the schemas from before and undoes the renames of tables and columns. If the database cannot be reached for some seconds, the log names the tables and columns that may still have their new names. Until they are renamed back, changes of the schemas get the status `503`. The app tries it again with each of them.
+
+With `SCHEMA_STORE=database`, a restart helps as well: it completes the change. With `SCHEMA_STORE=files`, do not restart the app before this is done, because the start creates empty tables and columns with the old names. If that happened, the log of the start names them. Stop the app and rename the ones with the content in the database.
+
 ### If the current version is damaged
 
 The app never uses a version that was changed by hand or cannot be read. It does not start then, changes no table, and the error names the version. Write an older version to an empty directory and import it:
@@ -71,7 +79,7 @@ The app never uses a version that was changed by hand or cannot be read. It does
 
 ## Commands
 
-The commands read `data/.env` like the app. If the app is in another directory, put it at the end, after all options: `./fastschema schema status --json ./my-app`.
+The commands read `data/.env` like the app. If the app is in another directory, put it at the end, after all options: `./fastschema schema status --json ./my-app`. The directory must exist.
 
 ### Status
 
