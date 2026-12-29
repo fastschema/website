@@ -251,6 +251,35 @@ The getter [expression](https://github.com/expr-lang/expr) for the field. It is 
 </Accordion>
 </Accordions>
 
+## Whole numbers
+
+A field with an integer type, such as `int`, `int64` or `uint8`, only accepts whole numbers. A create or an update with another number fails with the status `400`, and nothing is saved:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Views must be a whole number",
+    "data": {
+      "fields": [
+        {
+          "field": "views",
+          "rule": "type",
+          "message": "Views must be a whole number",
+          "params": { "type": "integer" }
+        }
+      ]
+    }
+  }
+}
+```
+
+- `2.0` is a whole number, and so is the text `"12"`. `1.5` and `"1.5"` are refused.
+- A number outside of the range of 64 bits is refused.
+- A number with a fraction or an exponent that is too large to keep all of its digits is refused. Write such a number with its digits only.
+- `null` is accepted if the field is optional. An empty text is no number: SQLite, PostgreSQL and MySQL in its default mode refuse it.
+- This applies to all databases, to plain values, `$set` and `$add`, and to creates and updates by the API, plugins and Go code.
+
 ## Validation rules
 
 The `validation` property of a field has rules for its values. A create or an update with a value that breaks a rule fails, and nothing is saved.
@@ -346,6 +375,8 @@ Resources can be grouped, which is useful for organizing related endpoints. For 
 Each Resource must have a handler, a function that processes the user request and returns the response.
 
 When defining a Resource, you can specify the input data that it expects and the output data that it returns. This is useful for documenting the API and for validating the input and output data.
+
+If a path exists, but not for the HTTP method of the request, the answer has the status `405`. Its header `Allow` has the methods of the path. An unknown path returns `404`.
 
 Client requests don't go directly to the Resource. Instead, they are routed by a resolver, which directs the request to the appropriate Resource. Currently, FastSchema uses a RestfulResolver, which routes requests based on the HTTP method and path. In the future, additional resolvers, such as a GraphQL resolver, may be introduced.
 
