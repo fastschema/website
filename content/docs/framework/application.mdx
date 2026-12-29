@@ -25,6 +25,8 @@ app.Start()
 
 The above code creates a new instance of the FastSchema Application using default configuration options and starts the application.
 
+To use the server of another Go program instead, see [Serve with net/http](#serve-with-nethttp).
+
 The default FastSchema Application includes all the features and functionality of a full BaaS, including real-time data syncing, automatic database generation, ready-to-use RESTful APIs, and an intuitive Admin Panel for effortless content management.
 
 ## Configuration
@@ -61,6 +63,8 @@ type Config struct {
 	SystemSchemas     []any          `json:"-"` // types to build the system schemas
 	Hooks             *Hooks         `json:"-"`
 	HideResourcesInfo bool           `json:"hide_resources_info"`
+
+	MaxRequestBodySize int `json:"max_request_body_size"` // in bytes
 }
 ```
 
@@ -149,6 +153,12 @@ The `AuthConfig` option allows you to specify the configuration for the authenti
 
 The `MailConfig` option allows you to specify the configuration for the mail system that the FastSchema Application should use to send emails.
 
+### MaxRequestBodySize
+
+The `MaxRequestBodySize` option is the largest size of a request in bytes. A larger request gets the status `413`. This also limits uploads.
+
+If it is `0`, the environment variable `MAX_REQUEST_BODY_SIZE` is used. The default is 4 MB.
+
 ### HideResourcesInfo
 
 The `HideResourcesInfo` option allows you to disable printing the resources information in the console when the FastSchema Application starts.
@@ -160,6 +170,34 @@ The `SystemSchemas` option allows you to specify the types that the FastSchema A
 This accepts a list of any types that you want to use to build the system schemas.
 
 For more information on how to create system schema types, see the [System Schema](/docs/framework/database/system-schema) documentation.
+
+## Serve with net/http
+
+`HTTPAdaptor` returns a handler for the server of your own Go program. Use it instead of `Start`:
+
+```go
+app, err := fastschema.New(&fs.Config{
+  MaxRequestBodySize: 50 * 1024 * 1024, // 50 MB
+})
+if err != nil {
+  log.Fatal(err)
+}
+
+handler, err := app.HTTPAdaptor()
+if err != nil {
+  log.Fatal(err)
+}
+
+log.Fatal(http.ListenAndServe(":8000", handler))
+```
+
+<Callout type="warn">
+
+`MaxRequestBodySize` also counts for this handler. If your users upload files above 4 MB, you must raise it. A smaller limit of your server, such as `http.MaxBytesHandler`, also leads to the status `413`.
+
+</Callout>
+
+`Shutdown` of the app does not stop your server. Shut down the server first, and the app after it.
 
 ## Methods
 
