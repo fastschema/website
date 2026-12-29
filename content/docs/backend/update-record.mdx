@@ -171,7 +171,7 @@ If a value breaks the [validation rules](/docs/concepts#validation-rules) of its
 
 - A plain value and a value in `$set` are checked. Fields that the update does not contain are not checked, also if their stored value breaks a rule that was added later.
 - `$clear` sets the field to `null`, which breaks no rule. The setter of the field does not get a value, like for a field that is not in the update. This also applies to `$add`.
-- A number for an integer field must be a [whole number](/docs/concepts#whole-numbers), also in `$set` and `$add`. If a sum is too large for the database, the update fails with the status `400`.
+- A number for an integer field must be a [whole number](/docs/concepts#whole-numbers), also in `$set` and `$add`. The sum is exact. If it is too large for the field, the update fails with the status `400`, and no record is changed.
 - `$add` is checked with the sum. While it is checked, the records are locked, so parallel requests cannot exceed a `max`. A [bulk update](/docs/backend/bulk-update) fails for all records if one sum breaks a rule. It does not change records that start to match its filter after the check.
 - Do not use `$add` together with a plain value, `$set` or `$clear` for the same field: the result depends on the database, and PostgreSQL refuses it. For a field with rules, each possible result is checked.
 
