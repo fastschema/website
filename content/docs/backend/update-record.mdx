@@ -161,6 +161,8 @@ The `$add` property accepts an object with the field names as keys and the value
 
 Only use `$add` for number fields and relation fields. For a field with the type `time` or `uuid`, including `created_at`, `updated_at` and `deleted_at`, the update fails with the status `400`, and nothing is saved.
 
+The update also fails with the status `400` if a field cannot have the sum. This is a number that is too large for a `float32` or `float64` field, and any number other than `0` and `1` for a `bool` field. To change a `bool` field, use `$set` instead: PostgreSQL has no sums of booleans, so `$add` always fails there.
+
 ## $expr operation
 
 `$expr` sets a field to the result of an SQL expression. It is only available in the code of your application, see [Mutation](/docs/framework/database/mutation).
