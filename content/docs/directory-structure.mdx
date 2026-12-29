@@ -17,7 +17,7 @@ At the first run, FastSchema will create the following directory structure:
     │   ├── 20240524115604_changes.up.sql
     │   └── atlas.sum
     ├── public
-    └── schema
+    └── schemas
 ```
 
 - `.env`: The environment file contains the application configuration.
@@ -27,4 +27,4 @@ At the first run, FastSchema will create the following directory structure:
     - `*.up.sql`: The SQL file to upgrade the database schema.
     - `*.down.sql`: The SQL file to downgrade the database schema.
 - `public`: Used to store application uploads.
-- `schema`: Used to store schema JSON files.
+- `schemas`: Used to store schema JSON files. With [SCHEMA_STORE=database](/docs/framework/database/schema-storage), they are only a copy.

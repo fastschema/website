@@ -102,6 +102,13 @@ APP_DASH_URL=https://myapp.ltd/dash
 | `DB_CONN_MAX_IDLE_TIME` | `300` | Seconds after which an unused connection is closed. |
 | `DB_CONN_MAX_LIFETIME` | no limit | Seconds after which a connection is replaced. |
 
+### Schemas
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `SCHEMA_STORE` | `files` | Where the current schemas are: `files` for `data/schemas`, or `database`. See [Schemas in the Database](/docs/framework/database/schema-storage). |
+| `SCHEMA_KEEP_VERSIONS` | `50` | How many versions of the schemas the database keeps. |
+
 ### Accounts
 
 The variables for tokens, API keys, one-time passwords, registration and limits are listed in [Authentication](/docs/backend/authentication#environment-variables).
