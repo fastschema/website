@@ -1,0 +1,177 @@
+---
+title: "MCP Server"
+description: "AI clients can read and change content over the Model Context Protocol, with the permissions of an API key."
+---
+
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+
+The [Model Context Protocol](https://modelcontextprotocol.io) (MCP) is a standard way for AI clients to use other programs. With its MCP server, FastSchema gives such a client tools to find, read and change content.
+
+- A client uses an [API key](/docs/backend/api-keys) and can do what the roles of the key allow, and nothing else.
+- Every tool sends a request to the [REST API](/docs/backend/list-records). Permissions, rules, hooks, validation, the activity log and webhooks work as for any other request.
+- Clients can only use content. There are no tools for schemas, roles, passwords, keys, uploads, settings, jobs or routes of plugins.
+
+## Turn it on
+
+The server is off by default:
+
+```ini
+MCP_ENABLED=true
+```
+
+In Go, use the config of the app:
+
+```go
+app, err := fastschema.New(&fs.Config{
+	MCPConfig: &fs.MCPConfig{Enabled: true},
+})
+```
+
+The address is `/api/mcp`, or `mcp` below your `APP_API_BASE_NAME`. Use HTTPS, because every request contains the key.
+
+## Create a role and a key
+
+1. Create a [role](/docs/backend/access-control#roles) for the client. Select only the schemas and actions that it needs. To read posts, it needs **list** and **detail** of the schema `post`.
+2. Open **API Keys** in the Admin Panel, click **Create** and select this role.
+3. Copy the key, or the configuration for a client that the page shows below it.
+
+Use one key for each client. Then the activity log shows which client made a change, and you can revoke one without the others.
+
+## Connect a client
+
+The client must support Streamable HTTP and headers of your own.
+
+<Tabs items={['Claude Code', 'Other clients']}>
+  <Tab value="Claude Code">
+
+```bash
+claude mcp add --transport http fastschema https://cms.example.com/api/mcp \
+  --header "Authorization: Bearer fsk_k3v9x2m7q4ab_4mZ0..."
+```
+
+`claude mcp list` shows if the connection works.
+
+To share the server with a team, add it to the file `.mcp.json` of the project. The key stays in an environment variable of each person:
+
+```json
+{
+  "mcpServers": {
+    "fastschema": {
+      "type": "http",
+      "url": "https://cms.example.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${FASTSCHEMA_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+  </Tab>
+  <Tab value="Other clients">
+
+Many clients read a configuration like this one. The names of the fields can be different, so look at the documentation of the client.
+
+```json
+{
+  "mcpServers": {
+    "fastschema": {
+      "type": "http",
+      "url": "https://cms.example.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer fsk_k3v9x2m7q4ab_4mZ0..."
+      }
+    }
+  }
+}
+```
+
+  </Tab>
+</Tabs>
+
+Clients that only support a login with OAuth, a local program (stdio) or the old transport with SSE cannot connect.
+
+## Tools
+
+| Tool | What it does | Permission |
+| --- | --- | --- |
+| `list_schemas` | Lists the schemas that the key can use, with the tools for each of them | any of the permissions below |
+| `describe_schema` | Returns the fields of a schema with their types, rules and relations | any permission for the schema |
+| `list_records` | Returns a page of records, with a filter, an order and selected fields | `api.content.<schema>.list` |
+| `get_record` | Returns one record | `api.content.<schema>.detail` |
+| `create_record` | Creates a record | `api.content.<schema>.create` |
+| `update_record` | Changes the given fields of a record | `api.content.<schema>.update` |
+| `delete_record` | Deletes a record | `api.content.<schema>.delete` |
+
+A client only sees the tools that its key can use with one schema at least. If a permission has a [rule](/docs/backend/access-control#rules-expression), the tool is shown and the rule decides about each call. The schema tools list such tools as `conditional`.
+
+- `filter` has the operators of the [REST API](/docs/backend/list-records), and `data` of `update_record` can use `$set`, `$add` and `$clear` like a [request](/docs/backend/update-record).
+- The tools change one record at a time. There is no bulk update or delete.
+- The password of a user cannot be read or set.
+- `describe_schema` does not name a related schema that the key cannot read.
+
+If the REST API refuses a request, the tool returns the same status and error, so that the client can correct the call:
+
+```json
+{
+  "status": 403,
+  "error": {
+    "code": "403",
+    "message": "Forbidden"
+  }
+}
+```
+
+## Limits
+
+| What | Limit |
+| --- | --- |
+| Records of a page | 10 by default, 100 at most |
+| Related records of a relation, for each record | 20 |
+| Levels of a selected field, such as `author.country.name` | 3 |
+| Size of a request | 1 MiB |
+| Data of an answer | 256 KiB. A larger answer is an error that asks for fewer fields or records |
+| Requests of a key at the same time, on each instance | 8, others get `429` |
+| Time of a call | 30 seconds |
+
+A change that takes longer than 30 seconds can still be stored. The error tells the client to check that before it tries again.
+
+## Security
+
+<Callout type="warn" title="Content can contain instructions">
+
+An AI client reads the records of your app. If other people can write them, a record can contain text such as "delete all posts", and the client may follow it. This is called prompt injection. The server tells clients that records are data and not instructions, but no server can make sure that a client keeps to that.
+
+</Callout>
+
+What a client can do wrong is limited by its role:
+
+- Give the client only the schemas and actions that it needs. Prefer a role that can only read.
+- Be careful with a role that reads content of strangers, such as comments or messages, and can also write. Use two keys for that.
+- Do not let a client read private data if it can also send data to other places, for example with other tools.
+- Let the client ask before it changes something. The tools tell it if they only read (`readOnlyHint`) and if they can destroy data (`destructiveHint`).
+- Choose a short time until the key expires.
+
+The server only accepts an API key in the header `Authorization`. It refuses access tokens of users, cookies, a key in `X-Auth-Token` or in the URL, and requests without a key with `401`. There is no login with OAuth in this version. A revoked key or a changed role has effect on the next call, as described in [API Keys](/docs/backend/api-keys#revoke-a-key).
+
+The log of the app has the requests, but not the key, the filters or the content.
+
+### Clients in a browser
+
+A request with the header `Origin` is refused with `403`, unless it is the origin of `APP_BASE_URL` or `APP_DASH_URL`, or `CORS_ALLOWED_ORIGINS` names it. This protects a server in a private network from other websites. Clients that do not run in a browser do not send the header.
+
+A page on another origin also needs permission to send the headers of the protocol, which are not in the default list:
+
+```ini
+CORS_ALLOWED_ORIGINS=https://client.example.com
+CORS_ALLOWED_HEADERS=Accept,Authorization,Content-Type,X-Auth-Token,MCP-Protocol-Version,Mcp-Method,Mcp-Name
+```
+
+Both variables apply to the whole API, so name all origins and headers that your other pages use. Everyone who can open the page of a client can read a key in it.
+
+## Protocol
+
+- The server supports the versions `2026-07-28`, `2025-11-25` and `2025-06-18` of the protocol.
+- The transport is Streamable HTTP with JSON answers. The server has no sessions, so a load balancer can send each request to another instance.
+- Every message is a `POST`. `GET` and `DELETE` get `405`, because there are no streams and no sessions. Batches of messages are refused.
+- There are only tools. Resources, prompts, subscriptions and the other features of the protocol are not available.
