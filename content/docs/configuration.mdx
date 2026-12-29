@@ -67,6 +67,7 @@ APP_DASH_URL=https://myapp.ltd/dash
 | `APP_TRUSTED_PROXIES` | - | Comma-separated IP addresses or CIDR ranges of your reverse proxies. The client IP is taken from `X-Forwarded-For` only if a request comes from one of them. |
 | `APP_SHUTDOWN_TIMEOUT` | `10` | Seconds to wait for running requests when the app stops. Keep it below the stop timeout of your container. |
 | `APP_PLUGIN_TIMEOUT` | `0` | Seconds that a function of a plugin can run in a request or a hook. `0` for no limit. See [Execution Time](/docs/plugins/rules#execution-time). |
+| `APP_PLUGIN_RESTRICT_FILES` | `false` | `true` lets a plugin only read the files in its own directory, and write no files. Recommended if your plugins do not need other files. See [Access to Files](/docs/plugins#access-to-files). |
 | `APP_PLUGIN_JOBS` | `true` | `false` runs no [jobs](/docs/plugins/jobs) of plugins on this instance. |
 | `APP_PLUGIN_MAX_JOBS` | `4` | How many jobs of plugins run at the same time on this instance. Others wait. |
 | `APP_PLUGIN_FETCH_HOSTS` | - | Comma-separated hosts that plugins can call with `fetch`, such as `api.example.com` or `*.example.com`. `*` allows all hosts, empty turns `fetch` off. See [Hosts and ports](/docs/plugins/apis#hosts-and-ports). |

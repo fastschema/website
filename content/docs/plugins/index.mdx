@@ -41,6 +41,29 @@ fastschema-app
             └── utils.js
 ```
 
+## Access to Files
+
+A plugin is code that you trust, like a part of your app. By default, it can read, change and delete all files in the directory of the app with the modules `std` and `os`. This includes `data/.env` with the keys and passwords of the app, the database file of SQLite, the uploaded files and the other plugins.
+
+Set `APP_PLUGIN_RESTRICT_FILES` if your plugins do not need that. We recommend it for all apps whose plugins only work with their own files:
+
+```ini
+APP_PLUGIN_RESTRICT_FILES=true
+```
+
+- A plugin can then only read the files in its own directory, such as `data/plugins/hello`. It sees no other files and no names of other plugins. Links that lead out of the directory do not work.
+- It cannot create, change or delete files, also not in its own directory. Save data in the database.
+- [`Set`](/docs/plugins/configuration) refuses `dir`, `storage_config`, `db_config` and `logger_config`, which name directories and files of the app.
+- Paths and imports stay the same: `./utils.js` and `/data/plugins/hello/utils.js` both work.
+
+The setting is for all plugins of the app, and a plugin cannot change it. In the Go code of your app, it is `RestrictFiles` of `fs.PluginConfig`.
+
+<Callout type="warn" title="What the setting does not limit">
+
+The setting is only about files. A plugin can still read and change all data with `$db`, which also runs SQL statements of its own with the permissions of the database user. It can change other parts of the configuration, and its hooks see the requests and the data of all users. So only install plugins that you trust.
+
+</Callout>
+
 ## Lifecycle
 
 The FastSchema Plugins System follows a lifecycle model that consists of the following stages:

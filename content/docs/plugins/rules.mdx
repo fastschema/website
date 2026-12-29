@@ -120,6 +120,30 @@ APP_PLUGIN_TIMEOUT=30
 - The time of `fetch` and `$mailer().Send()` counts. A request is canceled when the time is over. A mail may still be sent.
 - If a function changes the database, the hooks of this change have their own time limit.
 
+## Errors
+
+If a resource handler or a hook throws an error, the request fails and the client gets its message. So write messages that everyone may read:
+
+```js
+const order = ctx => {
+  throw new Error('the order is not accepted');
+};
+```
+
+```json
+{
+  "error": {
+    "code": "500",
+    "message": "Error: the order is not accepted"
+  }
+}
+```
+
+- The file, the line and the stack are not in the answer. They are in the [log](/docs/framework/logging) with the `trace_id` that the answer has in the header `X-Request-Id`.
+- The message is `Internal Server Error` if a file cannot be imported, because the reason has the path of the file.
+- The status is `500` for a resource handler. For a hook, it depends on the request, for example `400` if the hook stops the creation of a record. A property `status` of the error is not used.
+- If the database refuses a value because of the [validation rules](/docs/concepts#validation-rules), the client gets the status `422` with the invalid fields.
+
 ## Many Calls at Once
 
 Each call of a plugin function has a JavaScript runtime of its own while it runs, which needs about 3 MB of memory. A call that waits for an API or a mail server keeps its runtime until it ends. So the memory depends on how many calls wait at the same time.
