@@ -159,6 +159,8 @@ The `$add` property accepts an object with the field names as keys and the value
 - A numeric value: Increment the `views` field by `1`.
 - An array of objects: Add new items to the `o2m` or `m2m` relation fields.
 
+Only use `$add` for number fields and relation fields. For a field with the type `time` or `uuid`, including `created_at`, `updated_at` and `deleted_at`, the update fails with the status `400`, and nothing is saved.
+
 ## $expr operation
 
 `$expr` sets a field to the result of an SQL expression. It is only available in the code of your application, see [Mutation](/docs/framework/database/mutation).
