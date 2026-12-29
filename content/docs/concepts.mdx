@@ -295,11 +295,63 @@ UPDATE posts SET views = CAST(views AS INTEGER) WHERE typeof(views) IN ('real', 
 UPDATE posts SET views = NULL WHERE typeof(views) = 'text';
 ```
 
+Fields with the types `bool`, `float32`, `float64`, `uuid` and `time` can also have such old values. In the statements below, replace the table `posts` and the field `value`. Run each condition with `SELECT id, value FROM posts WHERE ...` first and look at the values. A field that is not optional needs a value of your choice instead of `NULL`.
+
+A `bool` field. A number other than `0` and `1` becomes `true`, and a text without a meaning becomes `NULL`:
+
+```sql
+UPDATE posts SET value = 1 WHERE typeof(value) IN ('integer', 'real') AND value NOT IN (0, 1);
+UPDATE posts SET value = NULL WHERE typeof(value) IN ('text', 'blob') AND CAST(value AS TEXT) NOT IN
+  ('0', '1', 't', 'T', 'true', 'True', 'TRUE', 'f', 'F', 'false', 'False', 'FALSE');
+```
+
+A `float32` or `float64` field. For `float32`, use the number `3.4028235677973362e38`:
+
+```sql
+UPDATE posts SET value = NULL WHERE typeof(value) IN ('text', 'blob') OR abs(value) > 1.7976931348623157e308;
+```
+
+A `uuid` field:
+
+```sql
+UPDATE posts SET value = NULL WHERE typeof(value) IN ('integer', 'real') OR (typeof(value) = 'text' AND value <> '' AND (
+  length(replace(replace(replace(replace(lower(value), 'urn:uuid:', ''), '{', ''), '}', ''), '-', '')) <> 32
+  OR replace(replace(replace(replace(lower(value), 'urn:uuid:', ''), '{', ''), '}', ''), '-', '') GLOB '*[^0-9a-f]*'));
+```
+
+A `time` field:
+
+```sql
+UPDATE posts SET value = NULL WHERE typeof(value) = 'blob' OR (typeof(value) = 'text' AND datetime(value) IS NULL)
+  OR (typeof(value) IN ('integer', 'real') AND value BETWEEN 0 AND 1721059);
+```
+
+## Other types
+
+A value that the app cannot read again as the type of its field, or cannot write as JSON, fails with the status `400` and the code `VALIDATION_FAILED`, and nothing is saved:
+
+| Field type | The value |
+|------------|-----------|
+| `bool` | is `true` or `false`. With SQLite, MySQL and MariaDB, `1` and `0` are also accepted |
+| `float32` | is a number from `-3.4028235e+38` to `3.4028235e+38` |
+| `float64` | is a number from `-1.7976931348623157e+308` to `1.7976931348623157e+308` |
+| `uuid` | is a UUID, such as `550e8400-e29b-41d4-a716-446655440000` |
+
+- `Infinity` and `NaN` are no numbers in JSON, so a field cannot have them.
+- This also applies to the ID of a record, to the IDs of related records, and to the sum of `$add`.
+- Some databases accept more formats, such as the text `"1.5"` for a number. Use the values of the table: they work with all databases.
+
+### Default values
+
+The `default` of a field follows the same rules. If new records could not be read with the default, creating or importing the schema fails with the status `400`, and the error has the code `field.default_invalid` and the name of the field. Which defaults work depends on the database: SQLite does not round `1.5` for an integer field, but the others do.
+
+A schema that already has such a default still loads, and the app logs a warning at the start. You can also change its other fields. Only a new or changed default is checked when you update a schema.
+
 ## Times
 
 A field with the type `time` only accepts a time or `null`. Write a time in the format of RFC 3339, such as `2026-01-31T12:00:00Z` or `2026-01-31T19:00:00+07:00`. This works on all databases. The other formats that are accepted depend on the database. A time without a time zone is in UTC.
 
-SQLite has no type of its own for times, so FastSchema checks the values there. A value that is no time, or a time with a year outside of 0 to 9999 in UTC, fails with the status `400` and the code `VALIDATION_FAILED`, and nothing is saved. The other databases check the values on their own.
+SQLite has no type of its own for times, so FastSchema checks the values there. A value that is no time, or a time with a year outside of 0 to 9999 in UTC, fails with the status `400` and the code `VALIDATION_FAILED`, and nothing is saved. The other databases check the values on their own. PostgreSQL also knows `infinity` and years outside of 0 to 9999, which fail in the same way. There, the year is the one in the time zone of the server.
 
 ## Validation rules
 
