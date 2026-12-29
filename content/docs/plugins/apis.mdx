@@ -139,7 +139,12 @@ const url = $files().URL(id);
 
 // Saves the file instead
 const download = $files().URL(id, { download: true });
+
+// A small version of an image, with the name of a size in STORAGE
+const small = $files().Thumbnail(id, "small");
 ```
+
+`Thumbnail` throws an error if the file is not an image, or if the app has no [thumbnails](/docs/framework/storage#thumbnails) of this size.
 
 `$files()` does not check permissions. Everybody who gets the link can open the file, so check first that the user may read it. Do not save the link in the database.
 
