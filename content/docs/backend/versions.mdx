@@ -1,0 +1,286 @@
+---
+title: "Versions"
+description: "Keep the history of records, compare and restore their versions, and avoid that two editors overwrite each other."
+---
+
+If a schema has versions, FastSchema stores the state of a record with every change. You can see who has changed what, compare two states and restore one.
+
+Versions are off by default. A schema without them works as before.
+
+## Turn versions on
+
+Open the schema in the Admin Panel and turn on **Versions**, or add `versions` to the schema:
+
+```json {5}
+{
+  "name": "post",
+  "namespace": "posts",
+  "label_field": "title",
+  "versions": { "keep": 30, "exclude": ["internal_note"] },
+  "fields": []
+}
+```
+
+- `keep`: How many versions of a record are kept, with the current one. Without it, or with `0`, the value of [CONTENT_VERSIONS_KEEP](/docs/configuration#versions) is used, which is `30`.
+- `exclude`: The names of fields that are never stored in a version. If a field gets another name, its name changes here too.
+
+Use `{}` to turn versions on with the defaults. Schemas of Go code and of plugins can have versions as well, see [System schemas](/docs/framework/database/system-schema#customize-schema).
+
+The schemas `user`, `role`, `permission`, `session`, `file` and `migration`, schemas with a name that begins with `_`, and the tables between many-to-many relations cannot have versions.
+
+With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) for the new table `_content_versions` first. Until then, changes of the records of a schema with versions are refused with the status `503`, and nothing is saved.
+
+## What a version contains
+
+Every saved change of a record makes one version, in the same transaction. It does not matter if the change comes from the API, the Admin Panel, a plugin or your Go code. A change of many records makes one version for each of them. An update that changes no value makes no version.
+
+A record that existed before versions were turned on has none. Its first change stores two: the state from before the change with the action `baseline`, and the new one.
+
+| Part of a record | In a version |
+| --- | --- |
+| Values of fields | Yes |
+| The record of a relation that is stored in this record, such as the author of a post | Its ID |
+| Many-to-many relations | The IDs of the related records |
+| Relations that are stored in the other record, such as the comments of a post | No |
+| `created_at`, `updated_at` and `deleted_at` | No |
+| Fields in `exclude` | No |
+| Fields with a name that the activity log masks, such as `password` or `api_token` | No. The list is that of [AUDIT_REDACT_FIELDS](/docs/configuration#activity-log), also if the activity log is off |
+| JSON fields with such a name somewhere in their value | No |
+
+These changes make no version:
+
+- SQL statements that you run yourself, such as `$db().Exec()` in a plugin,
+- changes by the database because of a foreign key, for example if the author of a post is deleted,
+- changes of a many-to-many relation from the other record,
+- changes while versions are turned off. The next version contains them.
+
+### Who has made a version
+
+`actor_type` is `user`, `api_key`, `guest` or `system`, and `actor_id` is the ID of the user or the [API key](/docs/backend/api-keys). `system` stands for a job, a plugin or Go code without a request, and for every `baseline`.
+
+### How long versions are kept
+
+- Each new version removes the oldest ones over the limit of the record.
+- [CONTENT_VERSIONS_MAX_AGE](/docs/configuration#versions) also removes versions by their age, once a day. The newest version of a record always stays.
+- Deleting a record deletes its versions. With soft deletes, they are kept.
+- A schema or table that gets another name keeps its versions.
+- Turning versions off keeps those that are stored. To delete them, see [Delete versions](#delete-versions).
+
+A version stores the whole record, so a record with 30 versions needs about 30 times its size. If the data of a version has more than 2 MB, only the fact that the record was changed is stored. Change the limit with [CONTENT_VERSION_MAX_SIZE](/docs/configuration#versions).
+
+## In the Admin Panel
+
+Open a record and click **History**. Select a version to see what it has changed, or what has changed since then.
+
+**Restore...** shows the result first: the fields that change and those that cannot be restored. Clear the fields that you want to keep as they are, and confirm.
+
+If somebody else saves the record while you edit it, the Admin Panel does not overwrite the change. It tells you who it was and asks what to do. You can view the changes, discard yours or overwrite the record. Only the fields that you have changed are replaced.
+
+## Permissions
+
+| Action | Permissions |
+| --- | --- |
+| List, read and compare versions | `api.content.{schema}.versions` and `api.content.{schema}.detail` |
+| Restore a version, also with `dry_run` | `api.content.{schema}.restore`, `api.content.{schema}.detail` and `api.content.{schema}.update` |
+| Delete the versions of a record | A root role |
+
+<Callout type="warn" title="Existing roles">
+
+Roles with all permissions for a schema, such as `api.content.post.*` or `api.content.*`, can read and restore its versions as soon as you turn them on. Use `deny` for `api.content.post.versions` and `api.content.post.restore` to prevent this.
+
+</Callout>
+
+A version shows no more than the record itself:
+
+- [Rules](/docs/backend/access-control) with an expression must allow the request for this record. The rule for `update` is checked with the values that a restore sets.
+- [Getters](/docs/concepts) are applied to the version and to the record as it is now. A field that one of them hides is not shown.
+- A many-to-many relation is only shown to users who can read the related schema. Versions have the IDs of related records and files, never the records or a link to a private file.
+- A field that was removed from the schema or is in `exclude` by now is not shown, although older versions contain it. To remove it from the database, see [Delete versions](#delete-versions).
+
+## REST API
+
+### List the versions
+
+```http
+GET /api/content/{schema}/{id}/versions?page=1&limit=10
+```
+
+The answer has the newest version first, without the data:
+
+```json
+{
+  "data": {
+    "total": 2,
+    "per_page": 10,
+    "current_page": 1,
+    "last_page": 1,
+    "items": [
+      {
+        "number": 2,
+        "action": "update",
+        "draft": false,
+        "restored_from": 0,
+        "actor_id": "01a2c1d8-5574-7682-9536-a79080231924",
+        "actor_type": "user",
+        "size": 76,
+        "created_at": "2026-12-29T12:48:34Z"
+      }
+    ]
+  }
+}
+```
+
+- `number` begins with 1 for every record.
+- `action` is `baseline`, `create`, `update` or `restore`. `restored_from` is the number of the version that was restored, or `0`.
+- `draft` is always `false`.
+- `size` is the size of the data in bytes.
+
+### Read a version
+
+```http
+GET /api/content/{schema}/{id}/versions/{number}
+```
+
+The answer also has `data` with the values. If some fields are not shown, `skipped` tells why, see [Skipped fields](#skipped-fields).
+
+### Compare versions
+
+```http
+GET /api/content/{schema}/{id}/versions/{number}?compare={number}
+```
+
+Use `compare=current` for the record as it is now.
+
+```json
+{
+  "data": {
+    "changes": {
+      "title": { "old": "One", "new": "Two" }
+    },
+    "changed": ["title"]
+  }
+}
+```
+
+`old` is the value in the version of the URL, and `new` the one in the version of `compare`.
+
+### Restore a version
+
+```http
+POST /api/content/{schema}/{id}/versions/{number}/restore?dry_run=true
+```
+
+| Parameter | Description |
+| --- | --- |
+| `dry_run=true` | Return the result, but change nothing. |
+| `fields=title,body` | Restore only these fields. |
+| `base_version=7` | Refuse the restore if the newest version is another one. |
+
+```json
+{
+  "data": {
+    "version": 8,
+    "restored": ["title", "body"],
+    "skipped": [{ "field": "category", "reason": "related_missing" }]
+  }
+}
+```
+
+`version` is the newest version of the record.
+
+A restore is an update with the values of the version. Setters, validation rules, hooks and webhooks work like for every other update, and the restore makes a new version. The versions after the restored one are not lost. A value that is already the same is in neither list.
+
+A dry run finds what does not fit to the schema and the validation rules, and missing related records. It does not find errors that only the database or a hook reports, such as a value that must be unique.
+
+### Skipped fields
+
+| Reason | Meaning |
+| --- | --- |
+| `field_removed` | The schema does not have the field anymore. A field that got another name counts as removed. |
+| `not_in_version` | The version does not have the field, for example because it is newer. |
+| `excluded` | The field is in `exclude` or its name is masked. |
+| `hidden` | The user cannot see the field. Only a restore tells this. |
+| `type_changed` | The field has another type now. |
+| `invalid` | The value breaks a validation rule of today. |
+| `related_missing` | Some or all of the related records do not exist anymore. The others are restored. A relation to a single record is cleared if it is optional. |
+| `changed` | A setter or a hook has stored another value than the one of the version. |
+
+### Delete the versions of a record
+
+```http
+DELETE /api/content/{schema}/{id}/versions
+```
+
+Only for users with a root role. The newest version stays, so that the numbers go on.
+
+### Errors
+
+| Status | Meaning |
+| --- | --- |
+| `400` | The schema has no versions. |
+| `404` | The record or the version does not exist, or the user cannot read it. |
+| `409` | The record has another version than the `base_version`. |
+| `422` | The version was too large, so its data is not stored. |
+| `503` | The table for the versions is missing. Apply the migration. |
+
+## Two editors
+
+Without versions, the last update wins, and nobody notices that a change was lost. With versions, an update can say which version it is based on.
+
+`GET /api/content/{schema}/{id}` and the update return the newest version in a header:
+
+```http
+X-Content-Version: 7
+```
+
+`0` means that the record has no version yet. Send the number with the update, as the parameter `base_version` or as the header `If-Match: "7"`:
+
+```http
+PUT /api/content/{schema}/{id}?base_version=7
+```
+
+If somebody has changed the record since, nothing is saved and the answer has the status `409`:
+
+```json
+{
+  "error": {
+    "code": "version_conflict",
+    "message": "The record was changed since it was loaded. Nothing is saved",
+    "data": {
+      "version": 8,
+      "actor_id": "01a2c1d8-5574-7682-9536-a79080231924",
+      "actor_type": "user",
+      "created_at": "2026-12-29T12:48:34Z"
+    }
+  },
+  "data": null
+}
+```
+
+The check is exact, also with several instances of the app. An update without a version is not checked.
+
+For a program in a browser on another origin, use `base_version`. `If-Match` is not one of the default [CORS_ALLOWED_HEADERS](/docs/configuration#cors).
+
+The [SDK](/docs/sdk#versions) has functions for all of this.
+
+## Delete versions
+
+To remove a field from all versions of a schema, for example because it contained a secret, exclude it first and then run
+
+```bash
+fastschema content versions redact post internal_note
+```
+
+To delete all versions of a schema:
+
+```bash
+fastschema content versions purge post
+```
+
+Both take the directory of the app as the last argument. For a schema that does not exist anymore, use the name of its table.
+
+## What versions do not replace
+
+- **A backup.** Versions are in the same database, and deleting a record deletes them. See [Backups](/docs/framework/deployment#backups).
+- **The activity log.** It also has the records that were deleted, the schemas without versions and the address of the user. Old versions are removed, and root users can delete them.
+- **The history of files.** A version has the ID of a file, not its content. If the file is deleted or replaced, a restore does not bring it back.

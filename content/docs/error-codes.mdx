@@ -90,6 +90,7 @@ Frontend / API consumers should:
 | `schema.label_field.not_found` | `label_field` references a field that does not exist (or is not string/text); `Message` lists available alternatives |
 | `schema.label_field.system_schema` | system schema (`user`, `role`, `file`) has a fixed `label_field`; assigning another value is invalid |
 | `schema.primary_field.not_found` | declared `primary_field` references a field that does not exist |
+| `schema.versions.invalid` | `versions` is not possible for this schema, or its `keep` or `exclude` is not valid |
 | `schema.primary_field.required` | schema has no primary key field (no `id`, no `primary_field`) |
 | `schema.io.read_error` | schema directory read failed (wraps underlying IO error in `Cause`) |
 | `schema.init.unknown` | unrecognised error escaped a stage of `Schema.Init`; wraps the underlying error in `Cause` |

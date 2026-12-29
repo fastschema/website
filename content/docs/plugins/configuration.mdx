@@ -156,6 +156,7 @@ export interface SchemaRawData {
   disable_timestamp?: boolean;
   is_system_schema?: boolean;
   is_junction_schema?: boolean;
+  versions?: { keep?: number; exclude?: string[] };
 }
 
 export interface Field {

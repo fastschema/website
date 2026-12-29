@@ -108,6 +108,7 @@ type Category struct {
 - `namespace`: Custom the schema namespace.
 - `label_field`: Custom the label field.
 - `disable_timestamp`: Disable the timestamp fields.
+- `versions`: Turn the [history of the records](/docs/backend/versions) on, with the defaults. Use the tag `fs.versions` for its settings, for example `fs.versions:"{'keep':10,'exclude':['note']}"`.
 - `db`: Custom the DB index and unique constraint for the table.
 
 **Example:**
