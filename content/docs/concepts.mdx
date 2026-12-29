@@ -295,6 +295,12 @@ UPDATE posts SET views = CAST(views AS INTEGER) WHERE typeof(views) IN ('real', 
 UPDATE posts SET views = NULL WHERE typeof(views) = 'text';
 ```
 
+## Times
+
+A field with the type `time` only accepts a time or `null`. Write a time in the format of RFC 3339, such as `2026-01-31T12:00:00Z` or `2026-01-31T19:00:00+07:00`. This works on all databases. The other formats that are accepted depend on the database. A time without a time zone is in UTC.
+
+SQLite has no type of its own for times, so FastSchema checks the values there. A value that is no time, or a time with a year outside of 0 to 9999 in UTC, fails with the status `400` and the code `VALIDATION_FAILED`, and nothing is saved. The other databases check the values on their own.
+
 ## Validation rules
 
 The `validation` property of a field has rules for its values. A create or an update with a value that breaks a rule fails, and nothing is saved.
