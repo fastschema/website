@@ -7,7 +7,7 @@ import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
 
 Relations are a way to connect two schemas. They are used to define how two tables are connected to each other.
 
-Fastschema relations are defined by the `schema.Relation` interface and can be created based on [struct tag relation](/docs/framework/database/system-schema#custom-with-tag-fsrelation) or custom schema method.
+Fastschema relations are defined by the `schema.Relation` struct and can be created based on [struct tag relation](/docs/framework/database/system-schema#custom-with-tag-fsrelation) or custom schema method.
 
 ```go
 type Relation struct {
@@ -15,7 +15,8 @@ type Relation struct {
 	TargetFieldName  string             `json:"field,omitempty"` // target field name, aka the back reference field name
 	Type             RelationType       `json:"type"`            // the relation type: o2o, o2m, m2m
 	Owner            bool               `json:"owner,omitempty"` // the relation owner: true, false
-	FKColumns        *RelationFKColumns `json:"fk_columns"`
+	SourceColumn     string             `json:"source_column,omitempty"` // foreign key column
+	TargetColumn     string             `json:"target_column,omitempty"` // column that the foreign key references
 	JunctionTable    string             `json:"junction_table,omitempty"` // junction table name for m2m relation
 	Optional         bool               `json:"optional"`
 }
@@ -25,7 +26,8 @@ type Relation struct {
 - `TargetFieldName`: the target relation field name, aka the back reference field name
 - `Type`: the relation type: o2o, o2m, m2m
 - `Owner`: the relation owner: true, false
-- `FKColumns`: the foreign key columns
+- `SourceColumn`: the foreign key column
+- `TargetColumn`: the column that the foreign key references
 - `JunctionTable`: the junction table name for m2m relation
 - `Optional`: the optional flag
 
@@ -106,7 +108,7 @@ type Profile struct {
 In the example above, we use the struct tag `fs.relation` to define the relation between the `Student` and `Profile` schemas:
 
 - `fs.relation:"{'type':'o2o','schema':'profile','field':'student','owner':true}"`
-- `fs.relation:"{'type':'o2o','schema':'student','field':'profile'}`
+- `fs.relation:"{'type':'o2o','schema':'student','field':'profile'}"`
 
 The `Student` schema has a `Profile` field, and the `Profile` schema has a `Student` field. The `owner` field is set to `true` in the `Student` schema, which means that the `Student` schema is the owner of the relation and the `Profile` schema must has a foreign key to the `Student` schema (`StudentID` field).
 
@@ -140,7 +142,7 @@ type Comment struct {
 In the example above, we use the struct tag `fs.relation` to define the relation between the `Post` and `Comment` schemas:
 
 - `fs.relation:"{'type':'o2m','schema':'comment','field':'post','owner':true}"`
-- `fs.relation:"{'type':'o2m','schema':'post','field':'comments'}`
+- `fs.relation:"{'type':'o2m','schema':'post','field':'comments'}"`
 
 The `Post` schema has a `Comments` field, and the `Comment` schema has a `Post` field. The `owner` field is set to `true` in the `Post` schema, which means that the `Post` schema is the owner of the relation and the `Comment` schema must has a foreign key to the `Post` schema (`PostID` field).
 
@@ -173,6 +175,6 @@ type Category struct {
 In the example above, we use the struct tag `fs.relation` to define the relation between the `Post` and `Category` schemas:
 
 - `fs.relation:"{'type':'m2m','schema':'category','field':'posts'}"`
-- `fs.relation:"{'type':'m2m','schema':'post','field':'categories'}`
+- `fs.relation:"{'type':'m2m','schema':'post','field':'categories'}"`
 
 The `Post` schema has a `Categories` field, and the `Category` schema has a `Posts` field. There is no owner schema in a many-to-many relation.

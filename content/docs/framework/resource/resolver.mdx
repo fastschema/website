@@ -16,20 +16,16 @@ It's built on top of the [GoFiber](https://gofiber.io) for fast and efficient ro
 ## Create Restful Resolver
 
 ```go
-func NewRestResolver(
-	resourceManager *fs.ResourcesManager,
-	logger logger.Logger,
-	staticFSs ...*fs.StaticFs,
-) *RestSolver
+func NewRestfulResolver(config *ResolverConfig) *RestfulResolver
 ```
 
-To create a new `RestfulResolver`, you need to provide a `ResourceManager` and a `Logger`. Optionally, you can also provide a list of `StaticFs` to serve static files.
+To create a new `RestfulResolver`, you need to set `ResourceManager` and `Logger` in the config. Optionally, you can also set `StaticFSs`, a list of `*fs.StaticFs`, to serve static files.
 
-`RestfulResolver` will create a new web server, populate it with routes based on the resources in the `ResourceManager`, and start the server.
+`RestfulResolver` will create a new web server and populate it with routes based on the resources in the `ResourceManager`.
 
 ## Methods
 
-The RestResolver has the following methods:
+The RestfulResolver has the following methods:
 
 - `Server() *Server`: Returns the underlying GoFiber server.
 - `Start(address string) error`: Starts the server on the specified port.
