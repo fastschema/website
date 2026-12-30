@@ -74,11 +74,11 @@ func Builder[T any](client Client, schemas ...string) *QueryBuilder[T]
 A type parameter `T` is used to determine the schema and the type of the records returned by the query. `T` can be one of the following types:
 
 - `SystemSchema`: A Go struct that was registered as a system schema.
-- `*schema.Entity`: The query result will be a list of `*schema.Entity`. This is used for UserSchema and requires an additional parameter `schema` to specify the schema name.
+- `*entity.Entity`: The query result will be a list of `*entity.Entity`. This is used for UserSchema and requires an additional parameter `schema` to specify the schema name.
 
 ### Query Builder for SystemSchema
 
-To create a query builder for a system schema, pass the `SystemSchema` struct object as the second parameter.
+To create a query builder for a system schema, pass the `SystemSchema` struct as the type parameter.
 
 This parameter can be a pointer to a struct or a struct type.
 
@@ -101,7 +101,7 @@ FastSchema need to know which schema/model the query is for. To do this, we pass
 ```go {5}
 // Create a query builder to query from the table `blog`
 // "blog" is the schema name
-query := db.Builder[*schema.Entity](client, "blog")
+query := db.Builder[*entity.Entity](client, "blog")
 ```
 
 ## Limit
@@ -142,7 +142,7 @@ query.Order("-id")
 
 The `Select` method is used to select specific fields from the records.
 
-`Select` supports selecting fields from relations using the dot notation but not supported for nested relations.
+`Select` supports selecting fields from relations using the dot notation, also of nested relations.
 
 **Example:**
 
@@ -176,7 +176,7 @@ The `Get` method is used to execute the query and return list of records that ma
 
 ```go {3}
 query := db.Builder[Blog](client)
-// records has type []*Blog
+// records has type []Blog
 records, err := query.Get(context.Background())
 ```
 
@@ -184,8 +184,8 @@ records, err := query.Get(context.Background())
 <Tab value="UserSchema">
 
 ```go {3}
-query := db.Builder(client, schema.NamedEntity("blog"))
-// records has type []*schema.Entity
+query := db.Builder[*entity.Entity](client, "blog")
+// records has type []*entity.Entity
 records, err := query.Get(context.Background())
 ```
 
@@ -205,7 +205,7 @@ The `First` method is used to execute the query and return the first record that
 
 ```go {3}
 query := db.Builder[Blog](client)
-// record has type *Blog
+// record has type Blog
 record, err := query.First(context.Background())
 ```
 
@@ -213,8 +213,8 @@ record, err := query.First(context.Background())
 <Tab value="UserSchema">
 
 ```go {3}
-query := db.Builder(client, schema.NamedEntity("blog"))
-// record has type *schema.Entity
+query := db.Builder[*entity.Entity](client, "blog")
+// record has type *entity.Entity
 record, err := query.First(context.Background())
 ```
 
@@ -234,7 +234,7 @@ The `Only` method is used to execute the query and return the only record that m
 
 ```go {3}
 query := db.Builder[Blog](client)
-// record has type *Blog
+// record has type Blog
 record, err := query.Only(context.Background())
 ```
 
@@ -242,8 +242,8 @@ record, err := query.Only(context.Background())
 <Tab value="UserSchema">
 
 ```go {3}
-query := db.Builder(client, schema.NamedEntity("blog"))
-// record has type *schema.Entity
+query := db.Builder[*entity.Entity](client, "blog")
+// record has type *entity.Entity
 record, err := query.Only(context.Background())
 ```
 

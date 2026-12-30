@@ -26,9 +26,9 @@ type QueryOption struct {
 	Schema     *schema.Schema `json:"schema"`
 	Limit      uint           `json:"limit"`
 	Offset     uint           `json:"offset"`
-	Columns    []string       `json:"columns"`
+	Columns    *[]string      `json:"columns"`
 	Order      []string       `json:"order"`
-	Predicates []*Predicate   `json:"predicates"`
+	Predicates *[]*Predicate  `json:"predicates"`
 	Query      string         `json:"query"`
 	Args       any            `json:"args"`
 	// For count query
@@ -125,7 +125,7 @@ type RegistrationInput struct {
 	IsOAuth    bool           // true for social-login registration
 }
 
-type PreUserRegisterHook = func(
+type PreUserRegisterHook func(
 	ctx context.Context,
 	in *RegistrationInput,
 ) error
@@ -193,10 +193,10 @@ It can be used to manipulate the query before it is executed.
 type PostDBQuery = func(
 	ctx context.Context,
 	option *QueryOption,
-	entities []*schema.Entity,
-) ([]*schema.Entity, error)
+	entities []*entity.Entity,
+) ([]*entity.Entity, error)
 
-func (a *App) OnPostDBQuery(hooks ...db.PostDBGet)
+func (a *App) OnPostDBQuery(hooks ...db.PostDBQuery)
 ```
 
 The `OnPostDBQuery` hook is executed after the database `Get`, `First`, `Only` operations is performed.
@@ -213,9 +213,9 @@ app, _ := fastschema.New(&fs.Config{
 app.OnPostDBQuery(func(
   ctx context.Context,
   query *db.QueryOption,
-  entities []*schema.Entity,
-) ([]*schema.Entity, error) {
-  if query.Model.Schema().Name != "file" {
+  entities []*entity.Entity,
+) ([]*entity.Entity, error) {
+  if query.Schema == nil || query.Schema.Name != "file" {
     return entities, nil
   }
 
@@ -239,7 +239,7 @@ app.Start()
 type PreDBCreate = func(
 	ctx context.Context,
 	schema *schema.Schema,
-	createData *schema.Entity,
+	createData *entity.Entity,
 ) error
 
 func (a *App) OnPreDBCreate(hooks ...db.PreDBCreate)
@@ -258,8 +258,8 @@ It can be used to manipulate the data before it is created.
 type PostDBCreate = func(
 	ctx context.Context,
 	schema *schema.Schema,
-	dataCreate *schema.Entity,
-	id uint64,
+	dataCreate *entity.Entity,
+	id any,
 ) error
 
 func (a *App) OnPostDBCreate(hooks ...db.PostDBCreate)
@@ -283,8 +283,8 @@ app, _ := fastschema.New(&fs.Config{
 app.OnPostDBCreate(func(
   ctx context.Context,
 	schema *schema.Schema,
-	dataCreate *schema.Entity,
-	id uint64,
+	dataCreate *entity.Entity,
+	id any,
 ) error {
   if schema.Name != "file" {
     return nil
@@ -304,8 +304,8 @@ app.OnPostDBCreate(func(
 type PreDBUpdate = func(
 	ctx context.Context,
 	schema *schema.Schema,
-	predicates []*Predicate,
-	updateData *schema.Entity,
+	predicates *[]*Predicate,
+	updateData *entity.Entity,
 ) error
 
 func (a *App) OnPreDBUpdate(hooks ...db.PreDBUpdate)
@@ -325,9 +325,9 @@ It can be used to manipulate the update data or the predicates before the update
 type PostDBUpdate = func(
 	ctx context.Context,
 	schema *schema.Schema,
-	predicates []*Predicate,
-	updateData *schema.Entity,
-	originalEntities []*schema.Entity,
+	predicates *[]*Predicate,
+	updateData *entity.Entity,
+	originalEntities []*entity.Entity,
 	affected int,
 ) error
 
@@ -354,9 +354,9 @@ app, _ := fastschema.New(&fs.Config{
 app.OnPostDBUpdate(func(
   ctx context.Context,
 	schema *schema.Schema,
-	predicates []*Predicate,
-	updateData *schema.Entity,
-	originalEntities []*schema.Entity,
+	predicates *[]*db.Predicate,
+	updateData *entity.Entity,
+	originalEntities []*entity.Entity,
 	affected int,
 ) error {
   if schema.Name != "tag" {
@@ -377,7 +377,7 @@ app.OnPostDBUpdate(func(
 type PreDBDelete = func(
 	ctx context.Context,
 	schema *schema.Schema,
-	predicates []*Predicate,
+	predicates *[]*Predicate,
 ) error
 
 func (a *App) OnPreDBDelete(hooks ...db.PreDBDelete)
@@ -396,8 +396,8 @@ It can be used to manipulate the predicates before the delete is executed.
 type PostDBDelete = func(
   ctx context.Context,
 	schema *schema.Schema,
-	predicates []*Predicate,
-	originalEntities []*schema.Entity,
+	predicates *[]*Predicate,
+	originalEntities []*entity.Entity,
 	affected int,
 ) error
 
@@ -423,8 +423,8 @@ app, _ := fastschema.New(&fs.Config{
 app.OnPostDBDelete(func(
   ctx context.Context,
 	schema *schema.Schema,
-	predicates []*Predicate,
-	originalEntities []*schema.Entity,
+	predicates *[]*db.Predicate,
+	originalEntities []*entity.Entity,
 	affected int,
 ) error {
   if schema.Name != "tag" {

@@ -233,7 +233,7 @@ fs.Post("/Arr_voteInput", handler[[5]voteInput])
 fs.Post("/Slice_voteInput", handler[[]voteInput])
 
 // Slice of struct pointer
-fs.Post("/PtrSlicePtr_voteInput", handler[*[]*voteInput])
+fs.Post("/SlicePtr_voteInput", handler[[]*voteInput])
 
 // Pointer to slice of pointer to struct
 fs.Post("/Ptr_SlicePtr_voteInput", handler[*[]*voteInput])
@@ -269,9 +269,8 @@ fs.Post("/Map_Str_any", handler[map[string]any])
 
 // Nested struct
 fs.Post("/userme", handler[fs.User])
-fs.Post("/testpost", handler[*testpost])
 
-fs.Post("/version", func(c app.Context, input *voteInput) (voteOutput, error) {
+fs.Post("/version", func(c fs.Context, input *voteInput) (voteOutput, error) {
 	return voteOutput{
 		Summary: "Vote has been casted",
 		Status:  "success",
