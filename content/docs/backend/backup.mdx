@@ -89,6 +89,10 @@ Check a file without a database:
 ./fastschema backup verify app.tar.gz.age
 ```
 
+### Values that cannot be restored
+
+Programs that write to the database without the app can store values that a restore would refuse, such as a text that is longer than its field allows. They do not prevent a backup, and they are in it. The Admin Panel and the commands `create` and `verify` name their tables and columns and the number of rows. Correct them and make another backup, or restore this one into another kind of database that can store them.
+
 ## While a backup runs
 
 A backup reads all tables in one transaction, so it has the database as it was at the start. Content can be read and written meanwhile.
@@ -98,7 +102,7 @@ A backup reads all tables in one transaction, so it has the database as it was a
 | PostgreSQL, MySQL, MariaDB | Nobody waits for the backup. A long backup keeps old versions of changed rows until its end. Tables of MySQL must use InnoDB. |
 | SQLite | Nobody waits with `DB_SQLITE_JOURNAL_MODE=wal`, the default. The write-ahead log grows until the end. With other modes, the Admin Panel refuses a backup. The command works, but the app cannot write until its end. |
 
-Schemas cannot be changed during a backup, because on PostgreSQL and MySQL all other requests would wait for that. The API answers with `409`. A migration at the start of another instance, or by a command, waits for 30 seconds and then stops with an error. The app only knows about a backup of the command if `BACKUP_ENABLED` is `true`.
+Schemas cannot be changed during a backup, because on PostgreSQL and MySQL all other requests would wait for that. The API answers with `409`. A migration at the start of another instance, or by a command, waits for up to 100 seconds, says so in the log, and then stops with an error. This is longer than a backup counts as running after its instance has crashed. The app only knows about a backup of the command if `BACKUP_ENABLED` is `true`.
 
 The app needs at least two connections to the database, see `DB_MAX_OPEN_CONNS`.
 
@@ -136,9 +140,9 @@ Rules, setters and getters in the schemas are code that the app runs. A backup a
 6. Start the app. Everybody has to sign in again.
 7. Turn the webhooks on again.
 
-The command checks the whole file before it changes the database: the encryption, the checksums, the version, and whether each value fits into its new column. If this fails, the database stays empty.
+The command checks the whole file before it changes the database: the encryption, the checksums, the version, and whether each value fits into its new column. If this fails, nothing is written. The same applies if an app or another restore has used the database meanwhile.
 
-If the restore fails or is interrupted later, the database is incomplete and the app does not start with it. Delete the database, create it again and repeat the command.
+This check cannot find everything, for example a row that is larger than `max_allowed_packet` of MySQL, or a reference to a record that does not exist. So the restore can still fail later, or be interrupted. Then the database is incomplete. It has the table `_restore_incomplete`, and the app does not start with it. Repeat the command with another new, empty database.
 
 With `SCHEMA_STORE=files`, the schemas are written to `data/schemas`, which must not have other ones. With `SCHEMA_STORE=database`, they are the first version in the database.
 
@@ -175,11 +179,14 @@ Text, numbers, times, JSON, bytes, UUIDs and empty values arrive unchanged, with
 | Value | What happens |
 | --- | --- |
 | Times | MySQL and MariaDB store whole seconds, PostgreSQL microseconds. The rest is cut off, and the command says so. |
-| JSON | MySQL and PostgreSQL store objects with another order of the keys. MySQL can round numbers with many digits. |
+| JSON | MySQL and PostgreSQL store objects with another order of the keys. MySQL can round numbers with many digits, and the restore fails for numbers above about 1.8e308. |
+| JSON with many levels | MySQL stores 100 levels, and the restore is refused for more. MariaDB stores 31 levels, and the restore fails for more. |
+| JSON with half of a surrogate pair, such as `"\ud83d"` | Only SQLite stores it everywhere. The restore into other databases is refused. |
+| Times before the year 1 | MySQL and MariaDB: the restore is refused. The time `0001-01-01T00:00:00Z` is stored as the date 0. |
 | Integers above 9223372036854775807 | Only MySQL and MariaDB have them. The restore is refused elsewhere. |
 | Text with the character 0 | PostgreSQL cannot store it. The restore is refused. |
 | Texts that are too long | SQLite and PostgreSQL do not check the length of a `string`. The restore into MySQL is refused. |
-| Values that SQLite has in a column of another type | They can only be restored into SQLite. |
+| Values that only one database has, such as `infinity` or years after 9999 in PostgreSQL, or a value of another type in a column of SQLite | They can only be restored into the same kind of database. |
 | Long names of schemas and fields | MySQL allows 64 characters, PostgreSQL 63 bytes. The restore is refused. |
 | Unique texts that only differ in case or accents | They are the same for MySQL and MariaDB. The restore fails. |
 
@@ -197,7 +204,7 @@ age --decrypt app.tar.gz.age | tar -xz
 | --- | --- |
 | `backup.json` | Version of the format and the app, kind of database, time, schemas, tables with their columns, and what is not included |
 | `tables/00001/00000001.jsonl` | The rows of the first table, one JSON array in each line |
-| `manifest.json` | Number of rows and SHA-256 checksum of each table |
+| `manifest.json` | Number of rows and SHA-256 checksum of each table, and the values that cannot be restored |
 
 An older version of FastSchema refuses a file with a newer format.
 
@@ -224,11 +231,12 @@ An older version of FastSchema refuses a file with a newer format.
   "rows": 120000,
   "tables": 4,
   "tables_total": 11,
-  "not_included": null
+  "not_included": null,
+  "problems": []
 }
 ```
 
-The `state` is `running`, `success` or `failed`. `not_included` has the tables and columns that are not in a complete backup.
+The `state` is `running`, `success` or `failed`. `not_included` has the tables and columns that are not in a complete backup. `problems` has the [values that cannot be restored](#values-that-cannot-be-restored), each with `table`, `column`, `reason` and `rows`.
 
 The status `409` means that a backup is running already, or that this server cannot make one. The message has the reason.
 
