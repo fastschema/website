@@ -52,6 +52,10 @@ For changes that the schemas cannot describe, `./fastschema migration create --n
 
 Migrations keep the indexes, foreign keys, checks and column types that you changed by hand, and log them. Set `DB_MIGRATION_DROP_UNMANAGED=true` to change the tables back to the schemas.
 
+## Long names
+
+PostgreSQL cuts the names of tables and columns after 63 bytes, and FastSchema then does not find them again. Use shorter names for fields and namespaces. Some letters have more than one byte: `ồ` has 3.
+
 ## Removed fields
 
 The column of a removed field is never dropped, so its content is not lost. It becomes nullable, because new records do not have the field anymore.
