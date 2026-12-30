@@ -117,6 +117,11 @@ Some actions are only possible for root users, whatever the permissions say:
 - Changing the account of a root user.
 - Deleting the files of other users.
 - Changing the owner, the disk or the path of a file record, or adding a record for a stored file.
+- Adding, changing or removing the rule of a role or a permission. Other users with the permission to manage roles can still set a permission to `allow` or `deny`, if it has no rule.
+- Adding, changing or removing the setter or getter of a field, renaming or removing such a field, and deleting a schema that has one.
+- Using a table that belongs to another schema or relation, or a column that has a setter or getter, in a schema or a relation.
+
+Rules, setters and getters can use the database without the permissions of a user. That is why only root users can write them. Those that exist keep working. Other users get `403`.
 
 An [API key](/docs/backend/api-keys) never has a root role, so these limits always apply to it.
 
