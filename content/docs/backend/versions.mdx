@@ -5,7 +5,7 @@ description: "Keep the history of records, compare and restore their versions, a
 
 If a schema has versions, FastSchema stores the state of a record with every change. You can see who has changed what, compare two states and restore one.
 
-Versions are off by default. A schema without them works as before.
+Versions are off by default. A schema without them works as before. The table for the versions, `_content_versions`, is in the database of every app.
 
 ## Turn versions on
 
@@ -24,7 +24,16 @@ Open the schema in the Admin Panel and turn on **Versions**, or add `versions` t
 - `keep`: How many versions of a record are kept, with the current one. Without it, or with `0`, the value of [CONTENT_VERSIONS_KEEP](/docs/configuration#versions) is used, which is `30`.
 - `exclude`: The names of fields that are never stored in a version. If a field gets another name, its name changes here too.
 
-A [getter](/docs/concepts#field) that depends on an excluded field gets the value that this field has today, also for an older version. It can then show a value that it had to hide at that time. So do not exclude a field that a getter depends on.
+A [getter](/docs/concepts#field) that depends on an excluded field gets the value that this field has today, also for an older version. It can then show a value that it had to hide at that time. So do not exclude a field that a getter depends on. The same can happen after such a field was renamed, removed or got another type.
+
+That is why only root users can do the following if a schema with versions has a field with a getter:
+
+- Rename or remove a field that versions store, or change its type.
+- Give the name of such a field to another one.
+- Add such a field to `exclude`.
+- Rename, remove or change a relation that versions store, also from the schema on its other side. This includes deleting the other schema.
+
+Turning versions on for a schema with a getter needs a root role too. Other users with the permission for schemas can still add fields, change labels, `keep` and the fields that are in `exclude` already, and turn versions off. The server does not know which fields a getter reads, so this applies to all fields that versions store.
 
 The server also stores `keys` there after a field got another name, see [Fields with another name](#fields-with-another-name). Do not remove them.
 
@@ -32,7 +41,7 @@ Use `{}` to turn versions on with the defaults. Schemas of Go code and of plugin
 
 The schemas `user`, `role`, `permission`, `session`, `file` and `migration`, schemas with a name that begins with `_`, and the tables between many-to-many relations cannot have versions.
 
-With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) for the new table `_content_versions` first. Until then, changes of the records of a schema with versions are refused with the status `503`, and nothing is saved.
+With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) for this new table first. Until then, changes of the records of a schema with versions are refused with the status `503`, and nothing is saved.
 
 ## What a version contains
 
@@ -109,7 +118,9 @@ If somebody else saves the record while you edit it, the Admin Panel does not ov
 | List, read and compare versions | `api.content.{schema}.versions` and `api.content.{schema}.detail` |
 | Restore a version, also with `dry_run` | `api.content.{schema}.restore`, `api.content.{schema}.detail` and `api.content.{schema}.update` |
 | Delete the versions of a record | A root role |
-| Turn versions on, or add a field to `exclude`, if a field of the schema has a [getter](/docs/concepts#field) | A root role and `api.schema.update` |
+| Turn versions on, if a field of the schema has a [getter](/docs/concepts#field) | A root role and `api.schema.update` |
+| Rename, remove, exclude or change the type of a field that versions store, if a field of the schema has a getter | A root role and `api.schema.update` |
+| Create or import a schema with `versions.keys`, if its table has versions already | A root role and `api.schema.create` or `api.schema.import` |
 
 <Callout type="warn" title="Existing roles">
 
