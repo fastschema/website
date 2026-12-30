@@ -20,7 +20,7 @@ A backup has the records of uploaded files, but not their content. [Copy the fil
 | Users with the hashes of their passwords, roles, permissions | Sessions and one-time codes |
 | API keys as hashes | `data/.env` with the `APP_KEY`, and other variables |
 | Webhooks with their encrypted secrets | Deliveries of webhooks |
-| The activity log | Plugins in `data/plugins` |
+| The activity log, and the [versions](/docs/backend/versions) of records | Plugins in `data/plugins` |
 | The state of the jobs of plugins | `data/migrations`, custom views, triggers and indexes |
 
 A backup also leaves out tables that belong to no schema and columns that belong to no field, such as `title_old_1` after a rename. The Admin Panel and the commands name them.
