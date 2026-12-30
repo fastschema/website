@@ -145,6 +145,8 @@ A field or a schema with a new name is a new column or table, which is empty. Th
 
 ## Restore a backup
 
+This section is about backups with the tools of your database. FastSchema can also make an [encrypted backup](/docs/backend/backup) that has the schemas.
+
 A backup of the database has the schemas and the content. These are not in the database, so keep them as well:
 
 - `APP_KEY` and your other variables, usually in `data/.env`. With another key, users have to sign in again, and the secrets of [webhooks](/docs/backend/webhooks#rotate-the-secret) must be rotated.

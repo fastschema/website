@@ -12,6 +12,7 @@
     "bulk-delete",
     "realtime-updates",
     "webhooks",
+    "backup",
     "mcp"
   ]
 }

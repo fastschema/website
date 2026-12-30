@@ -1,0 +1,234 @@
+---
+title: "Backup and Restore"
+description: "Make an encrypted copy of the database in the Admin Panel or with a command, and restore it into any supported database."
+---
+
+A backup is one encrypted file with the schemas and the content of the database. You can restore it into an empty database, also into one of another kind: a backup of SQLite can become a PostgreSQL database.
+
+<Callout type="warn" title="Uploaded files are not in a backup">
+
+A backup has the records of uploaded files, but not their content. [Copy the files as well](#copy-the-uploaded-files), or the restored app has links to files that do not exist.
+
+</Callout>
+
+## What is in a backup
+
+| In the backup | Not in the backup |
+| --- | --- |
+| The current schemas | Former versions of the schemas |
+| All records, also deleted ones with soft deletes | The content of uploaded files and their thumbnails |
+| Users with the hashes of their passwords, roles, permissions | Sessions and one-time codes |
+| API keys as hashes | `data/.env` with the `APP_KEY`, and other variables |
+| Webhooks with their encrypted secrets | Deliveries of webhooks |
+| The activity log | Plugins in `data/plugins` |
+| The state of the jobs of plugins | `data/migrations`, custom views, triggers and indexes |
+
+A backup also leaves out tables that belong to no schema and columns that belong to no field, such as `title_old_1` after a rename. The Admin Panel and the commands name them.
+
+A backup does not replace the backups of a database server. For a large database, or if you need the state of any point in time, use the tools of your database, such as `pg_basebackup` with WAL archiving or the binary log of MySQL. These copies can only be restored into the same kind of database.
+
+## Make a backup in the Admin Panel
+
+Backups are off by default:
+
+```ini
+BACKUP_ENABLED=true
+```
+
+With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) for the new table `_backups` first.
+
+Only signed in users with a root role can make, download and delete backups. An [API key](/docs/backend/api-keys) cannot.
+
+1. Open **Backups** and click **Create**.
+2. Enter a passphrase with at least 12 characters twice, and store it in a password manager.
+3. Wait for the state **success** and download the file.
+4. Store the file on another computer, and [copy the uploaded files](#copy-the-uploaded-files).
+
+<Callout type="warn" title="Nobody can restore a backup without its passphrase">
+
+The server does not keep the passphrase, and there is no way to find it out.
+
+</Callout>
+
+The server makes one backup at a time, also if several instances of the app use the same database. If the app stops during a backup, the backup counts as failed and its file is removed.
+
+After a successful backup, the server deletes older ones until 5 are left. Change this with `BACKUP_KEEP`. A backup that fails never removes an older one. If less than 512 MiB are free on the disk, the backup stops.
+
+Start, download and deletion are in the [activity log](/docs/configuration#activity-log).
+
+### The directory
+
+The files are in `data/backups`, or in the directory `BACKUP_DIR`. The app does not start if this directory overlaps with a [disk](/docs/framework/storage) for uploaded files.
+
+Several instances of the app need the same directory, for example on a shared volume. Otherwise only the instance that made a backup can send it.
+
+## Make a backup with the command
+
+The command works without `BACKUP_ENABLED`, and while the app is running:
+
+```bash
+./fastschema backup create --file app.tar.gz.age /path/to/app
+```
+
+It asks for the passphrase. In a script, write it to a file that only you can read, or use the variable `BACKUP_PASSPHRASE`:
+
+```bash
+./fastschema backup create --passphrase-file /run/secrets/backup /path/to/app
+```
+
+| Option | Description |
+| --- | --- |
+| `--file` | The new file. By default, it has a name with the time in the current directory. |
+| `--passphrase-file` | A file with the passphrase. |
+
+All options must be before the directory of the app. `BACKUP_KEEP` does not apply to these files.
+
+Check a file without a database:
+
+```bash
+./fastschema backup verify app.tar.gz.age
+```
+
+## While a backup runs
+
+A backup reads all tables in one transaction, so it has the database as it was at the start. Content can be read and written meanwhile.
+
+| Database | Notes |
+| --- | --- |
+| PostgreSQL, MySQL, MariaDB | Nobody waits for the backup. A long backup keeps old versions of changed rows until its end. Tables of MySQL must use InnoDB. |
+| SQLite | Nobody waits with `DB_SQLITE_JOURNAL_MODE=wal`, the default. The write-ahead log grows until the end. With other modes, the Admin Panel refuses a backup. The command works, but the app cannot write until its end. |
+
+Schemas cannot be changed during a backup, because on PostgreSQL and MySQL all other requests would wait for that. The API answers with `409`. A migration at the start of another instance, or by a command, waits for 30 seconds and then stops with an error. The app only knows about a backup of the command if `BACKUP_ENABLED` is `true`.
+
+The app needs at least two connections to the database, see `DB_MAX_OPEN_CONNS`.
+
+## Copy the uploaded files
+
+Copy the files **after** the backup, and do not delete files in the app until the copy is finished. Then the copy has every file that the backup knows. Files that were uploaded after the backup do no harm.
+
+- **Local disks:** copy the directory `root` of each disk in [STORAGE](/docs/configuration#storage), by default `data/public`. Include the disks for private files, and the directory `.thumbnails` in each of them. Without it, images have no thumbnails.
+- **S3:** use the tools of your provider, such as versioning, replication or `aws s3 sync`. If the restored app uses the same bucket, there is nothing to copy.
+
+```bash
+rsync -a /path/to/app/data/public/ backup-host:/backups/public/
+```
+
+To restore, copy the files to the disks with the same names before you start the app.
+
+## Restore a backup
+
+<Callout type="warn" title="Only restore a backup that you trust">
+
+Rules, setters and getters in the schemas are code that the app runs. A backup also has users with a root role. Look at a file of someone else before you restore it.
+
+</Callout>
+
+1. Install the same version of FastSchema or a newer one.
+2. Copy `data/.env` with the same `APP_KEY`, and the plugins. Plugins that add schemas are needed for the restore.
+3. Configure a new, empty database. It can be of another kind. For SQLite, the file must not exist.
+4. Stop the app and run:
+
+   ```bash
+   ./fastschema backup restore app.tar.gz.age /path/to/app
+   ```
+
+5. Copy the uploaded files. The command shows how many each disk has, and names disks that this app does not have.
+6. Start the app. Everybody has to sign in again.
+7. Turn the webhooks on again.
+
+The command checks the whole file before it changes the database: the encryption, the checksums, the version, and whether each value fits into its new column. If this fails, the database stays empty.
+
+If the restore fails or is interrupted later, the database is incomplete and the app does not start with it. Delete the database, create it again and repeat the command.
+
+With `SCHEMA_STORE=files`, the schemas are written to `data/schemas`, which must not have other ones. With `SCHEMA_STORE=database`, they are the first version in the database.
+
+With `DB_MIGRATION_MODE=manual`, the tables are created by the command and there is no migration to apply.
+
+### Another APP_KEY
+
+A backup does not have the `APP_KEY`. If you lose it, the app can use a new one, but
+
+- the secrets of webhooks cannot be read, so [rotate them](/docs/backend/webhooks#rotate-the-secret),
+- links to [private files](/docs/framework/storage#private-files) that were created before do not work anymore.
+
+Passwords and API keys still work.
+
+### Webhooks
+
+All webhooks are turned off after a restore, so that a copy of an app does not send messages to the receivers of the original.
+
+### A copy for tests
+
+Do not let a copy act like the original:
+
+- Use another `APP_KEY`.
+- Delete the API keys in **API Keys**. Those of the original work in the copy as well.
+- Leave the webhooks off, and set `APP_PLUGIN_JOBS=false`.
+- Remove `MAIL`, or use a mail server for tests.
+- Use other disks. Otherwise the copy can delete the files of the original.
+- Delete personal data that the tests do not need, also in the activity log.
+
+## Between databases
+
+Text, numbers, times, JSON, bytes, UUIDs and empty values arrive unchanged, with these exceptions:
+
+| Value | What happens |
+| --- | --- |
+| Times | MySQL and MariaDB store whole seconds, PostgreSQL microseconds. The rest is cut off, and the command says so. |
+| JSON | MySQL and PostgreSQL store objects with another order of the keys. MySQL can round numbers with many digits. |
+| Integers above 9223372036854775807 | Only MySQL and MariaDB have them. The restore is refused elsewhere. |
+| Text with the character 0 | PostgreSQL cannot store it. The restore is refused. |
+| Texts that are too long | SQLite and PostgreSQL do not check the length of a `string`. The restore into MySQL is refused. |
+| Values that SQLite has in a column of another type | They can only be restored into SQLite. |
+| Unique texts that only differ in case or accents | They are the same for MySQL and MariaDB. The restore fails. |
+
+IDs do not change. Numeric IDs go on after the highest one.
+
+## The format
+
+A backup is a tar archive that is compressed with gzip and encrypted in the format of [age](https://age-encryption.org). You can open it without FastSchema:
+
+```bash
+age --decrypt app.tar.gz.age | tar -xz
+```
+
+| File | Content |
+| --- | --- |
+| `backup.json` | Version of the format and the app, kind of database, time, schemas, tables with their columns, and what is not included |
+| `tables/00001/00000001.jsonl` | The rows of the first table, one JSON array in each line |
+| `manifest.json` | Number of rows and SHA-256 checksum of each table |
+
+An older version of FastSchema refuses a file with a newer format.
+
+## API
+
+| Request | Description |
+| --- | --- |
+| `GET /api/backup` | All backups, the newest first |
+| `POST /api/backup` | Start a backup. The body is `{"passphrase": "..."}`. |
+| `GET /api/backup/:id` | One backup with its progress |
+| `GET /api/backup/:id/download` | The file |
+| `DELETE /api/backup/:id` | Delete the backup and its file |
+
+```json
+{
+  "id": "01a2b667-2230-77a5-9d7b-344ebe4e9ffa",
+  "file": "backup-20261227-072901-9d7b344ebe4e.tar.gz.age",
+  "state": "running",
+  "error": "",
+  "created_by": "admin",
+  "started_at": "2026-12-27T07:29:01.52Z",
+  "finished_at": null,
+  "size": 0,
+  "rows": 120000,
+  "tables": 4,
+  "tables_total": 11,
+  "not_included": null
+}
+```
+
+The `state` is `running`, `success` or `failed`. `not_included` has the tables and columns that are not in a complete backup.
+
+The status `409` means that a backup is running already, or that this server cannot make one. The message has the reason.
+
+The [SDK](/docs/sdk#backups) has these requests as `fs.backups()`.
