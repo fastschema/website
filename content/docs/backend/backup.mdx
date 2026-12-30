@@ -180,6 +180,7 @@ Text, numbers, times, JSON, bytes, UUIDs and empty values arrive unchanged, with
 | Text with the character 0 | PostgreSQL cannot store it. The restore is refused. |
 | Texts that are too long | SQLite and PostgreSQL do not check the length of a `string`. The restore into MySQL is refused. |
 | Values that SQLite has in a column of another type | They can only be restored into SQLite. |
+| Long names of schemas and fields | MySQL allows 64 characters, PostgreSQL 63 bytes. The restore is refused. |
 | Unique texts that only differ in case or accents | They are the same for MySQL and MariaDB. The restore fails. |
 
 IDs do not change. Numeric IDs go on after the highest one.
