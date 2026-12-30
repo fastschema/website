@@ -193,10 +193,10 @@ It can be used to manipulate the query before it is executed.
 type PostDBQuery = func(
 	ctx context.Context,
 	option *QueryOption,
-	entities []*schema.Entity,
-) ([]*schema.Entity, error)
+	entities []*entity.Entity,
+) ([]*entity.Entity, error)
 
-func (a *App) OnPostDBQuery(hooks ...db.PostDBGet)
+func (a *App) OnPostDBQuery(hooks ...db.PostDBQuery)
 ```
 
 The `OnPostDBQuery` hook is executed after the database `Get`, `First`, `Only` operations is performed.
@@ -213,9 +213,9 @@ app, _ := fastschema.New(&fs.Config{
 app.OnPostDBQuery(func(
   ctx context.Context,
   query *db.QueryOption,
-  entities []*schema.Entity,
-) ([]*schema.Entity, error) {
-  if query.Model.Schema().Name != "file" {
+  entities []*entity.Entity,
+) ([]*entity.Entity, error) {
+  if query.Schema == nil || query.Schema.Name != "file" {
     return entities, nil
   }
 
