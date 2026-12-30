@@ -24,6 +24,8 @@ Open the schema in the Admin Panel and turn on **Versions**, or add `versions` t
 - `keep`: How many versions of a record are kept, with the current one. Without it, or with `0`, the value of [CONTENT_VERSIONS_KEEP](/docs/configuration#versions) is used, which is `30`.
 - `exclude`: The names of fields that are never stored in a version. If a field gets another name, its name changes here too.
 
+A [getter](/docs/concepts#field) that depends on an excluded field gets the value that this field has today, also for an older version. It can then show a value that it had to hide at that time. So do not exclude a field that a getter depends on.
+
 The server also stores `keys` there after a field got another name, see [Fields with another name](#fields-with-another-name). Do not remove them.
 
 Use `{}` to turn versions on with the defaults. Schemas of Go code and of plugins can have versions as well, see [System schemas](/docs/framework/database/system-schema#customize-schema).
@@ -74,7 +76,7 @@ Users who can read the schema can also read the former names of its fields there
 
 While versions are turned off, the server does not note new names. If you turn them on again, all fields begin without a history. The former versions are still in the list, but they show no values, and a restore of one changes nothing. The server logs a warning if there are such versions. To remove them, see [Delete versions](#delete-versions).
 
-The same happens if you delete a schema and create it again with the same table. A schema that the server has exported contains the `keys` of all its fields, so after an import it fits its former versions again. One that you write by hand does not.
+The same happens if you delete a schema and create it again with the same table. A schema that the server has exported contains the `keys` of all its fields, so after an import it fits its former versions again. One that you write by hand does not. If the table has versions, only root users can create or import a schema with `keys`.
 
 <Callout type="warn" title="Schema files that you edit yourself">
 
@@ -107,6 +109,7 @@ If somebody else saves the record while you edit it, the Admin Panel does not ov
 | List, read and compare versions | `api.content.{schema}.versions` and `api.content.{schema}.detail` |
 | Restore a version, also with `dry_run` | `api.content.{schema}.restore`, `api.content.{schema}.detail` and `api.content.{schema}.update` |
 | Delete the versions of a record | A root role |
+| Turn versions on, or add a field to `exclude`, if a field of the schema has a [getter](/docs/concepts#field) | A root role and `api.schema.update` |
 
 <Callout type="warn" title="Existing roles">
 
