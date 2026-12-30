@@ -106,7 +106,7 @@ The list of keys shows when and from which IP address a key was used. It is upda
 | `AUTH_API_KEY_DISABLED` | `false` | Turn API keys off. The server then refuses the existing keys, and the routes below answer `403` |
 | `AUTH_API_KEY_MAX_LIFETIME` | `365` | The most days until a new key expires. It does not change existing keys |
 
-The keys are stored in the new table `_api_keys`. With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) before you use keys.
+The keys are stored in the new table `_api_keys`. With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/migrations) before you use keys. Until then, the routes below answer `503`.
 
 The names `_api_key` and `_api_keys` are reserved. An app that has its own schema `_api_key`, or a schema or a relation with the table `_api_keys`, does not start. Rename them before you update.
 
