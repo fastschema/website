@@ -62,7 +62,10 @@ PostgreSQL has a limit of 63 bytes for the names of tables and columns. Some let
 - the junction table of a many-to-many relation and its columns
 - the index of a unique field, such as `posts_slug_key` for the field `slug` in the table `posts`
 
-If an app already has a longer name, for example from a schema file, PostgreSQL has cut it, and the next migration fails with an error such as `column "..." of relation "posts" already exists`. Rename the field or the namespace to a shorter one before other changes. If the app does not start anymore, use the name from the error in the schema file.
+If an app already has a longer name from a schema file, PostgreSQL has cut it. FastSchema finds the table or the column with the name that PostgreSQL stores, and you can change the schemas as before. Two limits remain:
+
+- A field with such a name shows no content. Rename it to a shorter one, and the content is there.
+- A table with such a name cannot have a unique field, because the index would get the name of the table. The app does not start then. Use a shorter `namespace` in the schema file.
 
 ## Removed fields
 
