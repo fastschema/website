@@ -97,6 +97,7 @@ If you turn versions off and on again in a schema file, the server does not give
 
 - Each new version removes the oldest ones over the limit of the record.
 - [CONTENT_VERSIONS_MAX_AGE](/docs/configuration#versions) also removes versions by their age, once a day. The newest version of a record always stays.
+- If all records of a table are deleted without the app, for example with SQL, only the limit of the age removes their versions. If there is none, delete them with `fastschema content versions purge`.
 - Deleting a record deletes its versions. With soft deletes, they are kept.
 - A schema or table that gets another name keeps its versions.
 - Turning versions off [ends the history](#turning-versions-off-ends-the-history), but does not delete what is stored.
