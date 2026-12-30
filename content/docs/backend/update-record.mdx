@@ -180,7 +180,7 @@ If a value breaks the [validation rules](/docs/concepts#validation-rules) of its
 
 ## Avoid lost updates
 
-If two editors change the same record, the last update wins. For a schema with [versions](/docs/backend/versions#two-editors), send the version that the change is based on as `base_version`. If the record was changed since, the update fails with the status `409`.
+If two editors change the same record, the last update wins. For a schema with [versions](/docs/backend/versions#two-editors), send the version that the change is based on as `base_version`. If the record was changed since, the update fails with the status `409`. An update of many records cannot have it.
 
 ## Example
 

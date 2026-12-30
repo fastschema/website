@@ -24,6 +24,8 @@ Open the schema in the Admin Panel and turn on **Versions**, or add `versions` t
 - `keep`: How many versions of a record are kept, with the current one. Without it, or with `0`, the value of [CONTENT_VERSIONS_KEEP](/docs/configuration#versions) is used, which is `30`.
 - `exclude`: The names of fields that are never stored in a version. If a field gets another name, its name changes here too.
 
+The server also stores `keys` there after a field got another name, see [Fields with another name](#fields-with-another-name). Do not remove them.
+
 Use `{}` to turn versions on with the defaults. Schemas of Go code and of plugins can have versions as well, see [System schemas](/docs/framework/database/system-schema#customize-schema).
 
 The schemas `user`, `role`, `permission`, `session`, `file` and `migration`, schemas with a name that begins with `_`, and the tables between many-to-many relations cannot have versions.
@@ -32,9 +34,9 @@ With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/
 
 ## What a version contains
 
-Every saved change of a record makes one version, in the same transaction. It does not matter if the change comes from the API, the Admin Panel, a plugin or your Go code. A change of many records makes one version for each of them. An update that changes no value makes no version.
+Every saved change of a record makes one version, in the same transaction. It does not matter if the change comes from the API, the Admin Panel, a plugin or your Go code. A change of many records makes one version for each of them. An update that changes no value makes no version. If only fields change that versions do not store, there is a version too, but it does not have their values.
 
-A record that existed before versions were turned on has none. Its first change stores two: the state from before the change with the action `baseline`, and the new one.
+If the state before a change is in no version, it is stored first, with the action `baseline`. This happens with the first change of a record that existed before versions were turned on, and after changes that make no version themselves.
 
 | Part of a record | In a version |
 | --- | --- |
@@ -52,11 +54,21 @@ These changes make no version:
 - SQL statements that you run yourself, such as `$db().Exec()` in a plugin,
 - changes by the database because of a foreign key, for example if the author of a post is deleted,
 - changes of a many-to-many relation from the other record,
-- changes while versions are turned off. The next version contains them.
+- changes while versions are turned off.
+
+The next change of the record stores this state as a `baseline`, without an author.
 
 ### Who has made a version
 
 `actor_type` is `user`, `api_key`, `guest` or `system`, and `actor_id` is the ID of the user or the [API key](/docs/backend/api-keys). `system` stands for a job, a plugin or Go code without a request, and for every `baseline`.
+
+### Fields with another name
+
+If you rename a field in the Admin Panel or with `rename_fields` of the schema API, its history goes on under the new name. A new field with the former name begins without a history. A field that is removed and added again is also a new one: the old versions do not show its former values.
+
+For this, the server sets `versions.keys` in the schema, such as `{ "mobile": "phone" }` for a field `phone` that is `mobile` now. If you rename a field in a schema file or in Go code yourself, add this entry too. Otherwise its former values count as those of a removed field. Keep the entries when you copy a schema together with its content and its versions.
+
+While versions are turned off, the server does not note new names. If you turn them on again after a field got another name, first [delete the old versions](#delete-versions). Otherwise they can show values under the name of another field. The server logs a warning if there are old versions of the table.
 
 ### How long versions are kept
 
@@ -90,11 +102,14 @@ Roles with all permissions for a schema, such as `api.content.post.*` or `api.co
 
 </Callout>
 
-A version shows no more than the record itself:
+**The permission `versions` shows all former states of a record that the user can see now.** Rules and query hooks decide about the record as it is today, not about its former states. If a post was private last week and is public now, its readers with this permission can see the private state. Do not give it to roles that must not see this.
+
+The fields of a version follow the same limits as those of the record:
 
 - [Rules](/docs/backend/access-control) with an expression must allow the request for this record. The rule for `update` is checked with the values that a restore sets.
-- [Getters](/docs/concepts) are applied to the version and to the record as it is now. A field that one of them hides is not shown.
-- A many-to-many relation is only shown to users who can read the related schema. Versions have the IDs of related records and files, never the records or a link to a private file.
+- [Getters](/docs/concepts) and the hooks after a query are applied to the version and to the record as it is now. For a version, they get the complete current record with the values of the version over it. A field that one of them hides is not shown.
+- A many-to-many relation is only shown to users who can read the related schema. Versions have the IDs of related records and files, never the records or a link to a private file. The IDs also include those of related records that a query hook hides.
+- The list of versions tells that a record was changed, when and by whom, also if the user cannot see the changed field.
 - A field that was removed from the schema or is in `exclude` by now is not shown, although older versions contain it. To remove it from the database, see [Delete versions](#delete-versions).
 
 ## REST API
@@ -118,7 +133,6 @@ The answer has the newest version first, without the data:
       {
         "number": 2,
         "action": "update",
-        "draft": false,
         "restored_from": 0,
         "actor_id": "01a2c1d8-5574-7682-9536-a79080231924",
         "actor_type": "user",
@@ -132,8 +146,7 @@ The answer has the newest version first, without the data:
 
 - `number` begins with 1 for every record.
 - `action` is `baseline`, `create`, `update` or `restore`. `restored_from` is the number of the version that was restored, or `0`.
-- `draft` is always `false`.
-- `size` is the size of the data in bytes.
+- `size` is the size of the data in bytes. Only users with a root role get it.
 
 ### Read a version
 
@@ -164,6 +177,8 @@ Use `compare=current` for the record as it is now.
 
 `old` is the value in the version of the URL, and `new` the one in the version of `compare`.
 
+If fields have changed between the two versions whose values are not stored, the answer has `"not_stored": true`. `not_stored_fields` has the names of those in `exclude` that the user can see.
+
 ### Restore a version
 
 ```http
@@ -190,13 +205,19 @@ POST /api/content/{schema}/{id}/versions/{number}/restore?dry_run=true
 
 A restore is an update with the values of the version. Setters, validation rules, hooks and webhooks work like for every other update, and the restore makes a new version. The versions after the restored one are not lost. A value that is already the same is in neither list.
 
-A dry run finds what does not fit to the schema and the validation rules, and missing related records. It does not find errors that only the database or a hook reports, such as a value that must be unique.
+A dry run finds what does not fit to the schema and the validation rules, and missing related records. It does not find errors that only the database or a hook reports, such as a value that must be unique. It does not run setters either.
+
+<Callout type="warn" title="Setters">
+
+A setter runs again on a value that already went through it. If the setter adds something to the value each time, the restored value is another one than that of the version. The answer lists such a field with the reason `changed`, but only after the restore.
+
+</Callout>
 
 ### Skipped fields
 
 | Reason | Meaning |
 | --- | --- |
-| `field_removed` | The schema does not have the field anymore. A field that got another name counts as removed. |
+| `field_removed` | The schema does not have the field anymore. |
 | `not_in_version` | The version does not have the field, for example because it is newer. |
 | `excluded` | The field is in `exclude` or its name is masked. |
 | `hidden` | The user cannot see the field. Only a restore tells this. |
@@ -217,7 +238,7 @@ Only for users with a root role. The newest version stays, so that the numbers g
 
 | Status | Meaning |
 | --- | --- |
-| `400` | The schema has no versions. |
+| `400` | The schema has no versions, or `base_version` is not a number. |
 | `404` | The record or the version does not exist, or the user cannot read it. |
 | `409` | The record has another version than the `base_version`. |
 | `422` | The version was too large, so its data is not stored. |
@@ -257,7 +278,11 @@ If somebody has changed the record since, nothing is saved and the answer has th
 }
 ```
 
-The check is exact, also with several instances of the app. An update without a version is not checked.
+The check also works with several instances of the app. It finds every change that has a version, also of a field that you cannot see. It does not find the [changes that make no version](#what-a-version-contains). An update without `base_version` is not checked.
+
+`DELETE /api/content/{schema}/{id}` can have the version too. The routes that change or delete many records with a filter refuse it with the status `400`, because they cannot check it. An empty `base_version` is refused as well.
+
+The Admin Panel sends the version with every update and delete of an open record.
 
 For a program in a browser on another origin, use `base_version`. `If-Match` is not one of the default [CORS_ALLOWED_HEADERS](/docs/configuration#cors).
 
@@ -270,6 +295,14 @@ To remove a field from all versions of a schema, for example because it containe
 ```bash
 fastschema content versions redact post internal_note
 ```
+
+Use the name that the field has now. The command fails if no version has the field. It also lists what the versions have of fields that are not in the schema anymore, such as `key:phone`. Repeat the command with this text to remove it:
+
+```bash
+fastschema content versions redact post key:phone
+```
+
+This only changes the versions. The value can also be in the record itself, in the [activity log](/docs/configuration#activity-log) and in your backups.
 
 To delete all versions of a schema:
 
