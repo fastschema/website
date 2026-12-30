@@ -103,6 +103,10 @@ A permission has a `resource` and a `value`. The value is `allow`, `deny` or a r
 
 If more than one permission of a role matches a resource, the most specific one counts, in any order. The role above can use all schemas except `user`.
 
+### Versions
+
+A schema with [versions](/docs/backend/versions#permissions) also has the actions `versions` and `restore`. A wildcard covers them as well.
+
 ### Relations
 
 Reading a related schema with `select` or `filter` needs its own `list` or `detail` permission. To show the author of a post, a role needs `api.content.post.list` and `api.content.user.list`. Otherwise the answer is `403`.

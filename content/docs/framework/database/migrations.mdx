@@ -50,6 +50,8 @@ For changes that the schemas cannot describe, `./fastschema migration create --n
 
 ## Changes made by hand
 
+If your own SQL gives a table another name, also change it for the [versions of its records](/docs/backend/versions): `UPDATE _content_versions SET table_name = 'articles' WHERE table_name = 'posts'`. The migrations that FastSchema writes do this themselves.
+
 Migrations keep the indexes, foreign keys, checks and column types that you changed by hand, and log them. Set `DB_MIGRATION_DROP_UNMANAGED=true` to change the tables back to the schemas.
 
 ## Long names

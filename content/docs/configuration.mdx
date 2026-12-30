@@ -141,6 +141,16 @@ The variables for tokens, API keys, one-time passwords, registration and limits 
 | `AUDIT_SKIP_SCHEMAS` | `session,migration` | Comma-separated schemas that are not recorded. |
 | `AUDIT_REDACT_FIELDS` | - | Comma-separated parts of field names whose values are masked. It replaces the built-in list. The hashes of [API keys](/docs/backend/api-keys#activity-log) and the secrets of [webhooks](/docs/backend/webhooks#activity-log) are always masked. |
 
+### Versions
+
+Schemas with the setting `versions` keep the [history of their records](/docs/backend/versions).
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `CONTENT_VERSIONS_KEEP` | `30` | How many versions a record has at most, if its schema does not have its own number. |
+| `CONTENT_VERSIONS_MAX_AGE` | `0` | Days after which old versions are deleted. The newest one of a record always stays. `0` is no limit. |
+| `CONTENT_VERSION_MAX_SIZE` | `2097152` | Bytes that the data of a version can have. A larger one is stored without its data and cannot be restored. |
+
 ### Webhooks
 
 [Webhooks](/docs/backend/webhooks) send a request to another program when content is changed.
