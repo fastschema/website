@@ -54,7 +54,13 @@ Migrations keep the indexes, foreign keys, checks and column types that you chan
 
 ## Long names
 
-PostgreSQL cuts the names of tables and columns after 63 bytes, and FastSchema then does not find them again. Use shorter names for fields and namespaces. Some letters have more than one byte: `ồ` has 3.
+PostgreSQL has a limit of 63 bytes for the names of tables and columns. Some letters have more than one byte: `ồ` has 3. If a schema is created, imported or changed, a new name that is longer is refused with the status 400. This is also the case for names that are generated:
+
+- the column of a relation, such as `category_id`
+- the junction table of a many-to-many relation and its columns
+- the index of a unique field, such as `posts_slug_key` for the field `slug` in the table `posts`
+
+If an app already has a longer name, for example from a schema file, PostgreSQL has cut it, and the next migration fails with an error such as `column "..." of relation "posts" already exists`. Rename the field or the namespace to a shorter one before other changes. If the app does not start anymore, use the name from the error in the schema file.
 
 ## Removed fields
 
