@@ -123,9 +123,12 @@ Some actions are only possible for root users, whatever the permissions say:
 - Changing the owner, the disk or the path of a file record, or adding a record for a stored file.
 - Adding, changing or removing the rule of a role or a permission. Other users with the permission to manage roles can still set a permission to `allow` or `deny`, if it has no rule.
 - Adding, changing or removing the setter or getter of a field, renaming or removing such a field, and deleting a schema that has one. A change of the schema at the other side of a relation must not change such a field either.
+- In a schema that has a field with a getter: renaming or removing any field, changing its type or its relation, or giving another field its name. This includes changes from the schema at the other side of a relation, and deleting that schema.
 - Using a table that belongs to another schema or relation, or a column that has a setter or getter, in a schema or a relation.
 
 Rules, setters and getters can use the database without the permissions of a user. That is why only root users can write them. Those that exist keep working. Other users get `403`.
+
+A getter can use the other fields of the record, and the server does not know which ones. That is why the limit for schemas with a getter applies to all their fields. Other users can still add fields and relations, and change labels and other settings. If only the field at the other side of a relation gets another name, that is possible too. Relations to `user` and the other schemas of FastSchema are not concerned.
 
 An [API key](/docs/backend/api-keys) never has a root role, so these limits always apply to it.
 
