@@ -103,6 +103,10 @@ A permission has a `resource` and a `value`. The value is `allow`, `deny` or a r
 
 If more than one permission of a role matches a resource, the most specific one counts, in any order. The role above can use all schemas except `user`.
 
+### Versions
+
+A schema with [versions](/docs/backend/versions#permissions) also has the actions `versions` and `restore`. A wildcard covers them as well.
+
 ### Relations
 
 Reading a related schema with `select` or `filter` needs its own `list` or `detail` permission. To show the author of a post, a role needs `api.content.post.list` and `api.content.user.list`. Otherwise the answer is `403`.
@@ -118,7 +122,7 @@ Some actions are only possible for root users, whatever the permissions say:
 - Deleting the files of other users.
 - Changing the owner, the disk or the path of a file record, or adding a record for a stored file.
 - Adding, changing or removing the rule of a role or a permission. Other users with the permission to manage roles can still set a permission to `allow` or `deny`, if it has no rule.
-- Adding, changing or removing the setter or getter of a field, renaming or removing such a field, and deleting a schema that has one.
+- Adding, changing or removing the setter or getter of a field, renaming or removing such a field, and deleting a schema that has one. A change of the schema at the other side of a relation must not change such a field either.
 - Using a table that belongs to another schema or relation, or a column that has a setter or getter, in a schema or a relation.
 
 Rules, setters and getters can use the database without the permissions of a user. That is why only root users can write them. Those that exist keep working. Other users get `403`.

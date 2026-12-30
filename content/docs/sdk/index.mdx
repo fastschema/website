@@ -299,6 +299,37 @@ const download = await fs.file().getURL(success[0].id, { download: true });
 - `getURL(id)` reads the record of the file, so the user needs the permission `api.content.file.detail`. Without it, the SDK looks for the file in the list, which needs `api.content.file.list`.
 - `isPrivateFile(file)` checks the record of a file. `fs.file().isPrivateURL(url)` checks a URL without a record, and it is `true` only for links with the address of the API.
 
+## Versions
+
+If a schema has [versions](/docs/backend/versions), the SDK can read and restore them:
+
+```ts
+const posts = fs.schema("post");
+
+const { items } = await posts.versions(id);
+const { data } = await posts.version(id, 3);
+const { changed } = await posts.compareVersions(id, 3); // With the record as it is now
+
+const plan = await posts.restore(id, 3, { dryRun: true });
+console.log(plan.restored, plan.skipped);
+await posts.restore(id, 3, { fields: ["title"] });
+```
+
+With `baseVersion`, an update does not overwrite the change of someone else. `delete(id, { baseVersion })` works the same way.
+
+```ts
+import { getVersionConflict } from "fastschema";
+
+const { record, version } = await posts.getWithVersion(id);
+try {
+  await posts.update(id, { title: "New" }, { baseVersion: version });
+} catch (error) {
+  const conflict = getVersionConflict(error);
+  if (!conflict) throw error;
+  console.log(`Changed by ${conflict.actor_id} at ${conflict.created_at}`);
+}
+```
+
 ## Webhooks
 
 A signed in user with a root role can manage the [webhooks](/docs/backend/webhooks), if the server has them turned on:
