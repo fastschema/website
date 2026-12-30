@@ -22,7 +22,7 @@ func Helper[Input, Output any](
 ### Example
 
 ```go
-rs := fs.Get("/path", func(c fs.Context, input *Input) (*Output, error) {
+rs := fs.Post("/path", func(c fs.Context, input *Input) (*Output, error) {
   return &Output{
     Message: "Hello, " + input.Name,
   }, nil
@@ -31,7 +31,7 @@ rs := fs.Get("/path", func(c fs.Context, input *Input) (*Output, error) {
 
 ### Changes compared to the full version
 
-- `fs.Get` is used instead of `fs.NewResource` and we don't need to specify the HTTP method in the meta object.
+- `fs.Post` is used instead of `fs.NewResource` and we don't need to specify the HTTP method in the meta object.
 - The path is passed as the first argument and is used as the resource name.
 
 ### Supported helpers

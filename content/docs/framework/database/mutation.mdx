@@ -18,7 +18,7 @@ func Builder[T any](client Client, schemas ...string) *QueryBuilder[T]
 A type parameter `T` is used to determine the schema and the type of the records returned by the query. `T` can be one of the following types:
 
 - `SystemSchema`: A Go struct that was registered as a system schema.
-- `*schema.Entity`: The mutation result will be a list of `*schema.Entity`. This is used for UserSchema and requires an additional parameter `schema` to specify the schema name.
+- `*entity.Entity`: The mutation result will be a list of `*entity.Entity`. This is used for UserSchema and requires an additional parameter `schema` to specify the schema name.
 
 ### Create a mutation
 
@@ -37,7 +37,7 @@ mutation := db.Builder[Blog](client)
 ```go
 // Create a mutation builder to insert into the table `blog`
 // "blog" is the schema name
-mutation := db.Builder[*schema.Entity](client, "blog")
+mutation := db.Builder[*entity.Entity](client, "blog")
 ```
 
 </Tab>
@@ -46,22 +46,22 @@ mutation := db.Builder[*schema.Entity](client, "blog")
 ## Create
 
 ```go
-func Create[T any](ctx context.Context, data any) (t T, err error)
+func (m *QueryBuilder[T]) Create(ctx context.Context, data any) (t T, err error)
 ```
 
 The `Create` method is used to insert a new record into the database and return the created record.
 
 The `data` parameter accepts the following types:
 
-- A `*schema.Entity`.
+- A `*entity.Entity`.
 - A `map[string]any` or use `fs.Map` for short.
 
 If the `data` is not satisfied, the method will return an error.
 
 **To create a record with relation data, set the value of the relation field to one of the following:**
 
-- A `*schema.Entity`: Use to set a `o2o` or `m2o` not owner relation.
-- A `[]*schema.Entity`: Use to set a `o2m` or `m2m` relation.
+- A `*entity.Entity`: Use to set a `o2o` or `m2o` not owner relation.
+- A `[]*entity.Entity`: Use to set a `o2m` or `m2m` relation.
 
 **Example:**
 
@@ -71,9 +71,9 @@ blog, err := mutation.Create(
   fs.Map{
     "title": "Hello World",
     "body":  "This is a blog post",
-    "tags": []*schema.Entity{
-      schema.NewEntity(1),
-      schema.NewEntity(2),
+    "tags": []*entity.Entity{
+      entity.New(1),
+      entity.New(2),
     },
   },
 )
@@ -82,7 +82,7 @@ blog, err := mutation.Create(
 ## CreateFromJSON
 
 ```go
-func CreateFromJSON[T any](
+func (m *QueryBuilder[T]) CreateFromJSON(
   ctx context.Context,
   data string,
 ) (t T, err error)
@@ -106,14 +106,14 @@ blog, err := mutation.CreateFromJSON(
 ## Update
 
 ```go
-func Update[T any](ctx context.Context, data any) (ts []T, err error)
+func (m *QueryBuilder[T]) Update(ctx context.Context, data any) (ts []T, err error)
 ```
 
 The `Update` method is used to update records in the database and return the updated records.
 
 The `data` parameter accepts the following types:
 
-- A `*schema.Entity`.
+- A `*entity.Entity`.
 - A `map[string]any` or use `fs.Map` for short.
 
 If the `data` is not satisfied, the method will return an error.
@@ -155,7 +155,7 @@ Requests cannot contain `$expr`.
 ## Delete
 
 ```go
-func Delete[T any](ctx context.Context) (affected int, err error)
+func (m *QueryBuilder[T]) Delete(ctx context.Context) (affected int, err error)
 ```
 
 The `Delete` method is used to delete records from the database and return the number of affected records.

@@ -83,7 +83,7 @@ app.AddResource(fs.Get("/about", func(c fs.Context, _ any) (any, error) {
     Header:     header,
     Body: []byte(`<!DOCTYPE html><html>
       <head><title>About</title></head>
-      <body><h1>About</h1></p></body>
+      <body><h1>About</h1></body>
     </html>`),
   }, nil
 }, &fs.Meta{Public: true}))
@@ -105,8 +105,8 @@ You can create a group of resources by using the `Group` method on the `Resource
 
 ```go
 app.Resources().
-  Group("docs", &fs.Meta{Prefix: "/docs"}).
+  Group("guides", &fs.Meta{Prefix: "/guides"}).
   Add(fs.Get("/getting-started", func(c fs.Context, _ any) (any, error) {
     return fs.Map{"message": "Getting started with Fastschema"}, nil
-  }, public))
+  }, &fs.Meta{Public: true}))
 ```

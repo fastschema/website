@@ -70,20 +70,18 @@ db, _ := entdbadapter.NewTestClient(
 toolService := toolservice.New(&testApp{sb: sb, db: db})
 resources := fs.NewResourcesManager()
 resources.Group("tool").
-  Add(fs.Get("stats", func(c fs.Context, _ any) (any, error) {
-    return "stats", nil
-  }))
+  Add(fs.Get("stats", toolService.Stats))
 
 assert.NoError(t, resources.Init())
-server := restfulresolver.NewRestfulResolver(
-  resources,
-  logger.CreateMockLogger(true),
-).Server()
+server := restfulresolver.NewRestfulResolver(&restfulresolver.ResolverConfig{
+  ResourceManager: resources,
+  Logger:          logger.CreateMockLogger(true),
+}).Server()
 
 req := httptest.NewRequest("GET", "/tool/stats", nil)
 resp := utils.Must(server.Test(req))
 defer func() { assert.NoError(t, resp.Body.Close()) }()
 assert.Equal(t, 200, resp.StatusCode)
 response := utils.Must(utils.ReadCloserToString(resp.Body))
-assert.Contains(t, response, `stats`)
+assert.Contains(t, response, `totalSchemas`)
 ```
