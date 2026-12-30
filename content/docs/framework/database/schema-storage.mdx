@@ -1,0 +1,168 @@
+---
+title: "Schemas in the Database"
+description: "The schemas of an app are JSON files by default. They can also be stored in the database, together with the content."
+---
+
+The schemas that you create in the Admin Panel or with the API are JSON files in `data/schemas`. An app without a permanent disk loses them, and a backup of the database alone is not enough to use its content.
+
+With `SCHEMA_STORE=database`, the current schemas are in the database instead:
+
+| `SCHEMA_STORE` | Current schemas | Copy |
+| --- | --- | --- |
+| `files` (default) | `data/schemas` | The table `_schema_versions` |
+| `database` | The table `_schema_versions` | `data/schemas` |
+
+Only one place decides. The app writes the copy, but never reads it to find out which schemas are current. Schemas in the Go code of your app are not stored in either place.
+
+<Callout type="warn" title="One instance">
+
+Several instances of the app with one database are not supported yet. Another instance does not notice a change of the schemas until it is restarted. If it then tries to change them itself, it gets the status `409`, so that it does not overwrite the other change.
+
+</Callout>
+
+## Turn it on
+
+1. Make a backup of the database and of the directory `data`.
+2. Set the variable and restart the app:
+
+   ```ini
+   SCHEMA_STORE=database
+   ```
+
+The first start stores the files of `data/schemas` as the first version in the database. If the directory is empty, it uses the copy that the database already has. After that, a change of a file by hand has no effect: the next start replaces it with the schema of the database and keeps your file in `data/backup`. Use the Admin Panel, the API or [an import](#import) to change schemas.
+
+With `DB_MIGRATION_MODE=manual`, the table has to exist first. Otherwise the app does not start. Create it with these commands, before or after you set the variable:
+
+```bash
+./fastschema migration generate --name schemas
+./fastschema migration up
+```
+
+Changes of the schemas in the Admin Panel, with the API or with an import always migrate the database, also in the manual mode.
+
+## Go back to files
+
+The files are an up-to-date copy, so remove the variable and restart the app. If you are not sure, check it before:
+
+```bash
+./fastschema schema status
+```
+
+FastSchema v0.19 and older only know the files. If you changed the schemas with such a version, run [an import](#import) before you start the app with `SCHEMA_STORE=database` again. Otherwise the app uses the older schemas of the database.
+
+## Versions
+
+Every change of the schemas is a new version with all schemas. The database keeps the last 50, or as many as you set with `SCHEMA_KEEP_VERSIONS`. All schemas together can have up to 5 MB.
+
+The table is not part of the content API, the Admin Panel, the activity log, webhooks or realtime updates, not even for root users.
+
+### If a change is interrupted
+
+A change is stored before the tables are migrated. If the app stops in between, for example because of a power failure, the next start completes the change. If that is not possible, the app logs the reason, marks the version as failed and starts with the schemas from before.
+
+If the app stopped while it renamed tables and columns, the next start finds out from the names in the database what was done. This is not always possible:
+
+- Two fields have exchanged their names. The names are the same before and after that.
+- An older version of the app, or `SCHEMA_STORE=files`, was used after the renames. It has created tables or columns with the old names again, and they have content now.
+
+The app then does not guess. It leaves these names as they are and starts with the schemas from before, and the log names the tables and columns with both names. If the content is under the wrong names, stop the app and rename them in the database.
+
+Do not use an older version of the app until the next start has completed the change. What it writes to a table or column that has already got the name of another one cannot be told apart later.
+
+If the app was killed, the next start can wait up to 15 seconds before it continues, because the old process could still be running.
+
+### If a change fails
+
+If a change fails, the app undoes its renames of tables and columns and goes back to the schemas from before. This can fail, for example if the database cannot be reached.
+
+With `SCHEMA_STORE=files`, the content can then stay under the new names, next to empty tables and columns with the old ones. The log names them: compare them in the database, and rename the ones with the content back before you restart the app or change a schema.
+
+With `SCHEMA_STORE=database`, the renames are stored with the change. The next change of a schema undoes them first, and gets the status `503` if that is still not possible. A restart completes the change instead. If it is not clear which name has the content, the app renames nothing, and the log names the tables and columns with both names.
+
+### If the current version is damaged
+
+The app never uses a version that was changed by hand or cannot be read. It does not start then, changes no table, and the error names the version. Write an older version to an empty directory and import it:
+
+```bash
+./fastschema schema export --version 11 --dir ./old-schemas
+./fastschema schema import --dir ./old-schemas
+```
+
+## Commands
+
+The commands read `data/.env` like the app. If the app is in another directory, put it at the end, after all options: `./fastschema schema status --json ./my-app`. The directory must exist.
+
+### Status
+
+`schema status` compares the files with the database. It changes nothing and also works before the first start:
+
+```bash
+./fastschema schema status
+./fastschema schema status --json
+```
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | The files and the database have the same schemas. |
+| `1` | An error, for example no connection to the database. |
+| `2` | They differ, a change is not finished, or the version in the database is damaged. |
+
+### Export
+
+`schema export` writes the schemas of the database to files. It works with both values of `SCHEMA_STORE`:
+
+```bash
+./fastschema schema export --dir ./schemas-backup
+```
+
+| Option | Description |
+| --- | --- |
+| `--dir` | The directory, by default `data/schemas` of the app. |
+| `--version` | An older version, by default the current one. |
+| `--force` | Replace other schema files in the directory. They are kept in the directory `backup` next to it. |
+
+### Import
+
+`schema import` makes files the current schemas and migrates the database. It needs `SCHEMA_STORE=database`. Stop the app before:
+
+```bash
+./fastschema schema import --dir ./schemas
+```
+
+| Option | Description |
+| --- | --- |
+| `--dir` | The directory with all schemas, by default `data/schemas` of the app. |
+| `--remove-missing` | Remove the schemas that have no file. Without it, a missing file is an error. The tables and their content stay. |
+| `--force` | Import although a server answers at the address of the app. Restart it afterwards. |
+
+<Callout type="warn" title="An import does not know renames">
+
+A field or a schema with a new name is a new column or table, which is empty. The old one stays in the database. Rename them in the Admin Panel, which keeps the content.
+
+</Callout>
+
+`export` and `import` have the exit code `0`, or `1` for an error.
+
+## Restore a backup
+
+A backup of the database has the schemas and the content. These are not in the database, so keep them as well:
+
+- `APP_KEY` and your other variables, usually in `data/.env`. With another key, users have to sign in again, and the secrets of [webhooks](/docs/backend/webhooks#rotate-the-secret) must be rotated.
+- The plugins in `data/plugins`.
+- Uploaded files, in `data/public` or in your own storage.
+- `data/migrations`, if you use manual migrations.
+
+To restore the app into an empty directory:
+
+1. Restore the database with the tool of your database. For SQLite, copy the file to `data/fastschema.db`.
+2. Copy `data/.env`, the plugins and the uploaded files.
+3. With `SCHEMA_STORE=files`, write the copy of the schemas to `data/schemas` before the first start:
+
+   ```bash
+   ./fastschema schema export
+   ```
+
+   With `SCHEMA_STORE=database`, this step is not needed.
+4. Start the app.
+
+The copy exists since the first start with v0.20. If you forget the export, the app starts without your schemas and logs a warning. The tables and the copy stay as they are: stop the app, run the command and start it again.
