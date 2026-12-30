@@ -75,22 +75,22 @@ func Query[T any](
 - `args`: Arguments to pass to the query
 
 **_Additionally, a type parameter is required in order to specify the type of the result. The type parameter can be:_**
-- ***schema.Entity:** The result rows will be scanned into a slice of `*schema.Entity`. This is helpful if you don't want to scan the result row into a struct.
-- **A struct type:** `Query` will scan the result rows into a slice of the specified struct. The struct fields must match the columns in the result rows.
+- **`*entity.Entity`:** The result rows will be scanned into a slice of `*entity.Entity`. This is helpful if you don't want to scan the result row into a struct.
+- **A struct type:** `Query` will scan the result rows into a slice of the specified struct. The names in the `json` tags of the struct must match the columns in the result rows.
 
 **Example:**
 
-<Tabs items={["Use Struct","Use *schema.Entity"]}>
+<Tabs items={["Use Struct","Use *entity.Entity"]}>
 <Tab value="Use Struct">
 
 ```go
 type Blog struct {
-  ID        int
-  Title     string
-  Content   string
-  Vote      int
-  CreatedAt time.Time
-  UpdatedAt time.Time
+  ID        int       `json:"id"`
+  Title     string    `json:"title"`
+  Content   string    `json:"content"`
+  Vote      int       `json:"vote"`
+  CreatedAt time.Time `json:"created_at"`
+  UpdatedAt time.Time `json:"updated_at"`
 }
 
 // blogs has the type []Blog
@@ -102,11 +102,11 @@ blogs, err := db.Query[Blog](
 ```
 
 </Tab>
-<Tab value="Use *schema.Entity">
+<Tab value="Use *entity.Entity">
 
 ```go
-// blogs has the type []*schema.Entity
-blogs, err := db.Query[*schema.Entity](
+// blogs has the type []*entity.Entity
+blogs, err := db.Query[*entity.Entity](
   ctx, client,
   "SELECT * FROM blogs WHERE id > ?",
   1,

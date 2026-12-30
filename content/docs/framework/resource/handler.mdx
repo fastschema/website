@@ -23,14 +23,18 @@ type Context interface {
 	Args() map[string]string
 	Arg(name string, defaults ...string) string
 	ArgInt(name string, defaults ...int) int
+	Header(key string, vals ...string) string
 	Body() ([]byte, error)
 	Payload() (*entity.Entity, error)
+	BodyParser(out any) error
+	FormValue(key string, defaultValue ...string) string
 	Resource() *Resource
 	AuthToken() string
 	Next() error
 	Result(...*Result) *Result
 	Files() ([]*File, error)
 	Redirect(string) error
+	Cookie(name string, values ...*Cookie) string
 	WSClient() WSClient
 	IP() string
 }
@@ -40,11 +44,9 @@ type Context interface {
 
 A `POST` or `PUT` request may contain a payload, FastSchema will automatically parse the payload into the `Input` struct.
 
-The `input` parameter will be `nil` in the following cases:
+The `input` parameter will be `nil` if we decide to ignore the payload by using `any` as the input type: `func(c fs.Context, _ any) (Output, error)`
 
-- The request is not a `POST` or `PUT` request.
-- The request payload is an empty object `{}`.
-- We decide to ignore the payload by using `any` as the input type: `func(c fs.Context, _ any) (Output, error)`
+With any other input type, a request without a payload gets an error with status `400`. This includes `GET` requests, so use `any` for their input.
 
 <Callout type="warn" title="Content-Type">
 
@@ -63,7 +65,7 @@ The `Output` can be any type, including a primitive type, a struct, etc.
 ### Send HTML response
 
 ```go
-resource := fs.Get("/about", func(c fs.Context, _ any) (string, error) {
+resource := fs.Get("/about", func(c fs.Context, _ any) (any, error) {
 	header := make(http.Header)
 	header.Set("Content-Type", "text/html")
 

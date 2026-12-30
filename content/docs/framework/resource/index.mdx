@@ -19,7 +19,7 @@ type Resource struct {
 }
 ```
 
-A resource is an object that created from a `fastschema.Resource` struct. It has the following properties:
+A resource is an object that created from a `fs.Resource` struct. It has the following properties:
 
 - `id`: a unique identifier for the resource. This is generated automatically by The resource manager.
 - `group`: a boolean value that indicates whether the resource is a group or not. A group resource contains other resources.
@@ -63,7 +63,7 @@ resourceManager.Add(
 package main
 
 import (
-  "github.com/fastwego/fastschema/fs"
+  "github.com/fastschema/fastschema/fs"
 )
 
 type Input struct {
@@ -81,8 +81,9 @@ func main() {
     }, nil
   }
 
-  meta := &fs.Meta{Get: "/"}
-  rs := fs.NewResource("hello", handler, &fs.Meta{Get: "/"})
+  meta := &fs.Meta{Post: "/"}
+  rs := fs.NewResource("hello", handler, meta)
+  rs.Print()
 }
 ```
 
@@ -93,7 +94,7 @@ func main() {
    - `c fs.Context` is the context object that contains information about the request.
    - `input *Input` is the input/payload data that the resource receives.
    - `*Output` is the output/response data that the resource returns.
-3. We create a metadata object that contains information about the resource. In this case, we specify that the resource can be accessed via the HTTP `GET` method.
+3. We create a metadata object that contains information about the resource. In this case, we specify that the resource can be accessed via the HTTP `POST` method.
 4. We create a new resource using the `NewResource` function. We pass in the name, handler function, and metadata object as parameters.
 
 ### NewResource
@@ -153,7 +154,7 @@ The `Add` method adds one or more sub-resource to the resource. This is a conven
 ### Find
 
 ```go
-func (r *Resource) Find(resourceID string) *Resource {
+func (r *Resource) Find(resourceID string) *Resource
 ```
 
 The `Find` method searches for a sub-resource by its ID. It returns the sub-resource if found, or `nil` if not found.
@@ -170,7 +171,6 @@ The `Group` method creates a new group resource. Group resources are used to gro
 
 - `ID() string`: Get the ID of the resource.
 - `Name() string`: Get the name of the resource.
-- `Path() string`: Get the path of the resource.
 - `Handler() Handler`: Get the handler function of the resource.
 - `Meta() *Meta`: Get the metadata of the resource.
 - `Signature() Signatures`: Get the signature of the resource.
