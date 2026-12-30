@@ -13,6 +13,7 @@
     "versions",
     "realtime-updates",
     "webhooks",
+    "backup",
     "mcp"
   ]
 }

@@ -162,6 +162,16 @@ Schemas with the setting `versions` keep the [history of their records](/docs/ba
 | `WEBHOOK_MAX_ATTEMPTS` | `10` | How often a message is sent until it counts as failed. |
 | `WEBHOOK_RETENTION_DAYS` | `14` | Days after which finished deliveries are deleted. `-1` keeps them forever. |
 
+### Backups
+
+Users with a root role can make encrypted [backups](/docs/backend/backup) of the database in the Admin Panel. Uploaded files are not in them.
+
+| Name | Default | Description |
+| --- | --- | --- |
+| `BACKUP_ENABLED` | `false` | Turn backups in the Admin Panel on. The command `fastschema backup` works without it. |
+| `BACKUP_DIR` | `data/backups` | The directory of the files. It must not overlap with a disk for uploaded files. |
+| `BACKUP_KEEP` | `5` | How many successful backups are kept. |
+
 ### MCP server
 
 | Name | Default | Description |
