@@ -34,7 +34,7 @@ With `DB_MIGRATION_MODE=manual`, [apply the migration](/docs/framework/database/
 
 ## What a version contains
 
-Every saved change of a record makes one version, in the same transaction. It does not matter if the change comes from the API, the Admin Panel, a plugin or your Go code. A change of many records makes one version for each of them. An update that changes no value makes no version. If only fields change that versions do not store, there is a version too, but it does not have their values.
+Every saved change of a record makes one version, in the same transaction. It does not matter if the change comes from the API, the Admin Panel, a plugin or your Go code. A change of many records makes one version for each of them. An update that changes no value makes no version. If only fields change that versions do not store, there is a version too, but it does not have their values. The next change of this kind replaces it, so a counter does not push the other states of the record out.
 
 If the state before a change is in no version, it is stored first, with the action `baseline`. This happens with the first change of a record that existed before versions were turned on, and after changes that make no version themselves.
 
@@ -68,7 +68,19 @@ If you rename a field in the Admin Panel or with `rename_fields` of the schema A
 
 For this, the server sets `versions.keys` in the schema, such as `{ "mobile": "phone" }` for a field `phone` that is `mobile` now. If you rename a field in a schema file or in Go code yourself, add this entry too. Otherwise its former values count as those of a removed field. Keep the entries when you copy a schema together with its content and its versions.
 
-While versions are turned off, the server does not note new names. If you turn them on again after a field got another name, first [delete the old versions](#delete-versions). Otherwise they can show values under the name of another field. The server logs a warning if there are old versions of the table.
+Users who can read the schema can also read the former names of its fields there.
+
+### Turning versions off ends the history
+
+While versions are turned off, the server does not note new names. If you turn them on again, all fields begin without a history. The former versions are still in the list, but they show no values, and a restore of one changes nothing. The server logs a warning if there are such versions. To remove them, see [Delete versions](#delete-versions).
+
+The same happens if you delete a schema and create it again with the same table. A schema that the server has exported contains the `keys` of all its fields, so after an import it fits its former versions again. One that you write by hand does not.
+
+<Callout type="warn" title="Schema files that you edit yourself">
+
+If you turn versions off and on again in a schema file, the server does not give the fields new keys. A former version then shows its values under the names that they had, also if such a name belongs to another field now. Delete the former versions first.
+
+</Callout>
 
 ### How long versions are kept
 
@@ -76,7 +88,7 @@ While versions are turned off, the server does not note new names. If you turn t
 - [CONTENT_VERSIONS_MAX_AGE](/docs/configuration#versions) also removes versions by their age, once a day. The newest version of a record always stays.
 - Deleting a record deletes its versions. With soft deletes, they are kept.
 - A schema or table that gets another name keeps its versions.
-- Turning versions off keeps those that are stored. To delete them, see [Delete versions](#delete-versions).
+- Turning versions off [ends the history](#turning-versions-off-ends-the-history), but does not delete what is stored.
 
 A version stores the whole record, so a record with 30 versions needs about 30 times its size. If the data of a version has more than 2 MB, only the fact that the record was changed is stored. Change the limit with [CONTENT_VERSION_MAX_SIZE](/docs/configuration#versions).
 
@@ -144,7 +156,7 @@ The answer has the newest version first, without the data:
 }
 ```
 
-- `number` begins with 1 for every record.
+- `number` begins with 1 for every record and only goes up. A number is missing if a later version has replaced it, because only fields have changed that versions do not store. If you ask for such a number, you get the later version.
 - `action` is `baseline`, `create`, `update` or `restore`. `restored_from` is the number of the version that was restored, or `0`.
 - `size` is the size of the data in bytes. Only users with a root role get it.
 
@@ -282,7 +294,7 @@ The check also works with several instances of the app. It finds every change th
 
 `DELETE /api/content/{schema}/{id}` can have the version too. The routes that change or delete many records with a filter refuse it with the status `400`, because they cannot check it. An empty `base_version` is refused as well.
 
-The Admin Panel sends the version with every update and delete of an open record.
+The Admin Panel sends the version with every update and delete of an open record, also if you attach or detach a related record or a file.
 
 For a program in a browser on another origin, use `base_version`. `If-Match` is not one of the default [CORS_ALLOWED_HEADERS](/docs/configuration#cors).
 
