@@ -15,7 +15,7 @@ If you want to use a different ORM or database package, you can implement the `d
 
 ```go
 type Client interface {
-Dialect() string
+	Dialect() string
 	// Exec executes a query that does not return records. For example, in SQL, INSERT or UPDATE.
 	// It return a sql.Result and an error if any.
 	Exec(ctx context.Context, query string, args ...any) (sql.Result, error)
@@ -43,13 +43,16 @@ Dialect() string
 	Reload(
 		ctx context.Context,
 		newSchemaBuilder *schema.Builder,
-		migration *Migration,
+		migration *Changes,
 		disableForeignKeys bool,
 		enableMigrations ...bool,
 	) (Client, error)
 	DB() *sql.DB
 	Config() *Config
 	Hooks() *Hooks
+
+	// GenerateMigrationFiles compares current database state with schema and generates migration SQL
+	GenerateMigrationFiles(ctx context.Context, name string) error
 }
 ```
 
@@ -60,17 +63,29 @@ Dialect() string
 
 ```go
 type Config struct {
-	Driver          string
-	Name            string
-	Host            string
-	Port            string
-	User            string
-	Pass            string
-	Logger          logger.Logger
-	LogQueries      bool
-	MigrationDir    string
-	IgnoreMigration bool
-	Hooks           func() *Hooks
+	Driver             string
+	Name               string
+	Host               string
+	Port               string
+	User               string
+	Pass               string
+	Logger             logger.Logger
+	LogQueries         bool
+	MigrationDir       string
+	MigrationMode      string
+	DisableForeignKeys bool
+	UseSoftDeletes     bool
+	Hooks              func() *Hooks
+
+	SSLMode                string
+	SQLiteJournalMode      string
+	SQLiteCacheSize        int
+	SQLiteOnlyMainFile     bool
+	MigrationDropUnmanaged bool
+	MaxOpenConns           int
+	MaxIdleConns           int
+	ConnMaxIdleTime        int
+	ConnMaxLifetime        int
 }
 ```
 
@@ -86,8 +101,13 @@ type Config struct {
 - `Logger`: The logger to use for logging database queries.
 - `LogQueries`: Whether to log database queries.
 - `MigrationDir`: The directory where migration files are stored.
-- `IgnoreMigration`: Whether to ignore migration files.
+- `MigrationMode`: `auto`, the default, applies the changes of the schemas when the client is created. With `manual`, you [apply them yourself](/docs/framework/database/migrations#manual-migrations).
+- `DisableForeignKeys`: Whether to create no foreign keys.
+- `UseSoftDeletes`: Whether to mark records as deleted instead of removing them.
 - `Hooks`: A function that returns db hooks.
+- `SQLiteOnlyMainFile`: Whether to refuse the statements `ATTACH` and `VACUUM`, which open or write other files than the SQLite database.
+
+The other fields have the same meaning as the [environment variables](/docs/configuration#database) whose names begin with `DB_`.
 
 <Callout type="error" title="IMPORTANT">
 
