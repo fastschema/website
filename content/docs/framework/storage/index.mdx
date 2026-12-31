@@ -48,8 +48,22 @@ type Disk interface {
 
 ```go
 type StorageConfig struct {
-	DefaultDisk string        `json:"default_disk"`
-	Disks       []*DiskConfig `json:"disks"`
+	DefaultDisk  string            `json:"default_disk"`
+	Disks        []*DiskConfig     `json:"disks"`
+	LinkLifetime int               `json:"link_lifetime"`
+	Thumbnails   *ThumbnailsConfig `json:"thumbnails"`
+}
+
+type ThumbnailsConfig struct {
+	Sizes       map[string]*ThumbnailSize `json:"sizes"`
+	MaxPixels   int                       `json:"max_pixels"`
+	Concurrency int                       `json:"concurrency"`
+}
+
+type ThumbnailSize struct {
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+	Fit    string `json:"fit"`
 }
 ```
 
@@ -70,6 +84,8 @@ type DiskConfig struct {
 	AccessKeyID     string        `json:"access_key_id"`
 	SecretAccessKey string        `json:"secret_access_key"`
 	ACL             string        `json:"acl"`
+	Private         bool          `json:"private"`
+	Proxy           bool          `json:"proxy"`
 }
 ```
 
@@ -135,6 +151,319 @@ The answer lists the stored files in `success`, and the others with a reason in 
 ```
 
 Files that browsers display as pages, such as HTML and SVG, are refused, because their scripts could use the account of another user. If such a file is already on a local disk, browsers download it instead of displaying it.
+
+## Private files
+
+By default, everybody who knows the URL of a file can open it. The files of a disk with `"private": true` have no public URL. Whoever may read the record of a file in the content API gets a link that works for a short time.
+
+<Tabs items={["Local","S3"]}>
+<Tab value="Local">
+
+```json
+{
+  "default_disk": "public",
+  "disks": [
+    {
+      "name": "public",
+      "driver": "local",
+      "root": "./public",
+      "public_path": "/files",
+      "base_url": "http://localhost:8000/files"
+    },
+    {
+      "name": "documents",
+      "driver": "local",
+      "root": "./documents",
+      "private": true
+    }
+  ]
+}
+```
+
+A private disk can not have a `public_path`, and its directory can not be inside the directory of a disk that has one. The app does not start with such a configuration. FastSchema does not open a symbolic link that leads out of the directory of the disk.
+
+</Tab>
+<Tab value="S3">
+
+```json
+{
+  "default_disk": "public",
+  "disks": [
+    {
+      "name": "public",
+      "driver": "local",
+      "root": "./public",
+      "public_path": "/files",
+      "base_url": "http://localhost:8000/files"
+    },
+    {
+      "name": "documents",
+      "driver": "s3",
+      "root": "/documents",
+      "provider": "AWS",
+      "region": "eu-central-1",
+      "bucket": "my-private-bucket",
+      "access_key_id": "...",
+      "secret_access_key": "...",
+      "private": true
+    }
+  ]
+}
+```
+
+FastSchema sends no ACL to the store for a private disk. An `acl` that makes files public, such as `public-read`, is an error at startup.
+
+</Tab>
+</Tabs>
+
+<Callout type="warn" title="Check the bucket">
+
+FastSchema can not see who else may read a bucket. Before you save private files in it, check these points:
+
+- Use a bucket of its own, not one that also has public files. A policy of the bucket must not allow everybody to read it.
+- Turn on the option of the store that blocks public access, such as "Block all public access" of Amazon S3.
+- No CDN and no website publishes the bucket.
+- Open a file without a link, `https://<endpoint>/<bucket>/<path>`. The answer must be an error.
+- The access key only needs to read, write and delete the objects of this bucket.
+
+</Callout>
+
+A disk that already has files can become private, but the URLs that people know can stay in the caches of browsers and of a CDN. Files that were public should be seen as known.
+
+### Uploading a private file
+
+Add the name of the disk to the URL of the upload:
+
+```bash
+curl -X POST "http://localhost:8000/api/file/upload?disk=documents" \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@contract.pdf"
+```
+
+`disk` can be the default disk or a private disk. Every other name gives the error `422`. Without `disk`, the file is saved on the default disk. The default disk can be private, too.
+
+A [rule](/docs/backend/access-control) of the permission `api.file.upload` can read the name with `$context.Arg("disk")`. This rule allows only uploads to one disk:
+
+```js
+$context.Arg("disk") == "documents"
+```
+
+`GET /api/file/disks` tells which disks the user can select. It needs the permission `api.file.upload`, and it checks the rule for each disk. This is the answer for the rule above:
+
+```json
+{ "data": { "private": ["documents"], "default_private": false, "default_allowed": false } }
+```
+
+| Field | Description |
+| --- | --- |
+| `private` | The private disks that the user may upload files to. |
+| `default_allowed` | The user may upload files without `disk`. |
+| `default_private` | Files that are uploaded without `disk` are private. |
+
+If a private disk is configured, the media library of the dashboard asks if new files are private. It shows only the disks that the user can select. It marks private files, and it does not insert them into a rich text, because readers would not see them after the link has expired.
+
+### Links
+
+In the answers of the content API and of an upload, `url` is a signed link:
+
+```text
+http://localhost:8000/api/file/content/0198c0de-5c0a-7d5e-9a3b-6f1f2f0c1a11?expires=1800000000&signature=...
+```
+
+- A link works for 10 minutes. Change it with `link_lifetime` in `STORAGE`, or with the variable `STORAGE_LINK_LIFETIME`, in seconds. The maximum is 7 days. A link can end up to a quarter earlier, because all links of this time are equal, so that browsers can use their cache.
+- Everybody who has a link can open the file until the link expires, without a login. This also applies to a user who loses the permission. A link can not be withdrawn, but it stops to work when the file is deleted or in the trash. Use a short time for sensitive files.
+- Do not save a link. Save the ID of the file, and read the record again to get a new link.
+- A link that has expired or was changed gives the error `403`. A deleted file gives `404`.
+- Add `&download=1` to save the file instead of opening it.
+- Links are signed with a key made from `APP_KEY`. All instances of the app need the same `APP_KEY`. If you change it, the old links stop to work.
+- `APP_BASE_URL` must be the address that clients use.
+
+Browsers display only images, audio, video, plain text and PDF files. They save all other files.
+
+### Who gets a link
+
+A link is in every answer of the content API that contains the file, also if the file is loaded through a relation, such as the attachments of a post. A role needs `api.content.file.list` or `api.content.file.detail` in both cases. If guests have one of these permissions, everybody gets links to private files.
+
+The dashboard asks for a new link when somebody opens, downloads or copies a private file, and when the link of a preview has expired. It reads the single file for this, so give the role `api.content.file.detail`, too. Without this permission, the dashboard looks for the file in the list. This does not work if a rule of `api.content.file.list` replaces the filter of the request.
+
+A rule that limits the list of files to the own files does not apply to files that are loaded through a relation of another schema. Limit that schema, too.
+
+Realtime events and the audit log contain the record without `url`. A client that gets an event reads the record with the content API to get a link. Hooks and plugins that read files from the database get no `url` either. They ask for one:
+
+```go
+file, err := db.Builder[*fs.File](app.DB()).Where(db.EQ("id", id)).First(ctx)
+link, err := app.FileURL(file, false) // true to save the file instead of opening it
+```
+
+```js
+const link = $files().URL(id, { download: true });
+```
+
+`app.Disk("documents").URL(path)` returns an empty text for a private disk.
+
+### How files are sent
+
+| Disk | Answer of a link |
+| --- | --- |
+| Local | FastSchema sends the file. It supports `Range`, `ETag` and `Last-Modified`. |
+| S3 | FastSchema checks the link and redirects to a presigned URL of the store that works for one minute. The store sends the file. |
+| S3 with `"proxy": true` | FastSchema reads the file from the store and sends it. |
+
+FastSchema sends the content type and `Content-Disposition` of a file in all three cases, and these headers, if it sends the file itself:
+
+| Header | Local, `"proxy": true` | Redirect to S3 |
+| --- | --- | --- |
+| `X-Content-Type-Options: nosniff` | Yes | Only on the redirect |
+| `Content-Security-Policy: sandbox` | Yes | Only on the redirect |
+| `Referrer-Policy: no-referrer` | Yes | Only on the redirect |
+
+A store can not add these three headers to a presigned URL. Files that a browser could run, such as HTML, SVG and XML, are still safe: The presigned URL sets the type `application/octet-stream` and `Content-Disposition: attachment`, so a browser saves them. Nobody can change these values, because they are part of the signature. The address of the file is also the one of the store, not the one of your app. Use `proxy` if your rules need the headers on every file.
+
+A browser can reuse a file until its link expires. If the disk redirects, it is 30 seconds at most, because every redirect has a new presigned URL. The browser then loads the file from the store again.
+
+A list of files sends no request to the store. FastSchema sends one request to the store when somebody opens a link, to check that the file exists. Use `proxy` if clients can not reach the store, for example because it is in a private network. All data then goes through the app.
+
+If JavaScript in a browser reads a private file of an S3 disk with `fetch`, the bucket needs a CORS rule for the address of the page.
+
+## Thumbnails
+
+Lists and pages often show images much smaller than they are. With `thumbnails` in `STORAGE`, FastSchema makes small versions of the images. It is off by default.
+
+```json
+{
+  "default_disk": "public",
+  "disks": [
+    {
+      "name": "public",
+      "driver": "local",
+      "root": "./public",
+      "public_path": "/files",
+      "base_url": "http://localhost:8000/files"
+    }
+  ],
+  "thumbnails": {
+    "sizes": {
+      "small": { "width": 400, "height": 400 },
+      "large": { "width": 1600 },
+      "square": { "width": 200, "height": 200, "fit": "cover" }
+    }
+  }
+}
+```
+
+| Option | Default | Description |
+| --- | --- | --- |
+| `sizes` | - | From 1 to 10 sizes. A name has up to 32 letters, digits, `-` and `_`. |
+| `sizes.<name>.width`, `sizes.<name>.height` | - | The largest width and height in pixels, up to 4096. One of them can be missing. |
+| `sizes.<name>.fit` | `inside` | `inside` shows all of the image. `cover` fills the size and cuts off what is outside of it, so it needs a width and a height. |
+| `max_pixels` | `40000000` | Images with more pixels get no thumbnails. The maximum is 250 million. See [memory](#memory-and-limits). |
+| `concurrency` | `2` | How many images the app decodes at the same time, up to 64. Large images can wait for each other. |
+
+The app does not start if one of these settings is not valid. In Go, the settings are in `StorageConfig.Thumbnails`. List the disks there too, because a `StorageConfig` without disks has no default disk.
+
+The records of images then have `thumbnails` next to `url`, in the answers of the content API, also in relations, and in the answer of an upload:
+
+```json
+{
+  "id": "0198c0de-5c0a-7d5e-9a3b-6f1f2f0c1a11",
+  "name": "photo.jpg",
+  "type": "image/jpeg",
+  "url": "http://localhost:8000/files/2026/01/photo.jpg",
+  "thumbnails": {
+    "small": "http://localhost:8000/api/file/thumbnail/0198c0de-5c0a-7d5e-9a3b-6f1f2f0c1a11/small?v=...&signature=...",
+    "large": "http://localhost:8000/api/file/thumbnail/0198c0de-5c0a-7d5e-9a3b-6f1f2f0c1a11/large?v=...&signature=..."
+  }
+}
+```
+
+- A request with `select` needs the fields `disk`, `path` and `type` of the file.
+- Images can be JPEG, PNG, GIF, WebP and BMP files. Animations show their first frame. SVG, AVIF, HEIC and TIFF files, other files and external files have no `thumbnails`.
+- A thumbnail is a JPEG file, or a PNG file if the image has transparent parts. It is never larger than the image. It is turned as the camera says, and it has none of the metadata of the image, such as the place where a photo was taken. Color profiles are dropped too, so photos with a wide range of colors can look less colorful.
+- Nobody can ask for another size, or change a link to another size or file.
+- Realtime events, the audit log and records that hooks and plugins read from the database have no `thumbnails`.
+- `GET /api/config` has the settings of the sizes. The dashboard uses them to load the smallest thumbnail that is sharp in its place. It loads the original if there is none or if the thumbnail fails.
+
+Always be ready to show the original: an image can have a link to a thumbnail although it is damaged or too large. The server only finds this out when the thumbnail is requested.
+
+```html
+<img src="THUMBNAIL" onerror="this.onerror = null; this.src = 'ORIGINAL'" />
+```
+
+Go code and plugins ask for one size:
+
+```go
+link, err := app.ThumbnailURL(file, "small")
+```
+
+```js
+const link = $files().Thumbnail(id, "small");
+```
+
+### Links to thumbnails
+
+| | Public disk | Private disk |
+| --- | --- | --- |
+| Link | Stays the same until the settings of the size change | Expires like the [link to the file](#links) |
+| Cache | 30 days, also in a CDN | Until the link expires, only in the browser |
+
+A link to a thumbnail does not open the original. It stops working when the file is deleted or in the trash, but copies can stay in the caches of browsers and of a CDN. The links of all disks are signed with a key made from `APP_KEY`, so public links change with it too.
+
+| Status | Reason |
+| --- | --- |
+| `403` | The link to a private image has expired or was changed. |
+| `404` | The file or the size does not exist, or the link to a public image was changed. |
+| `422` | The file is damaged, over one of the [limits](#memory-and-limits), or of a kind that can not be decoded. The app remembers this for 10 minutes. |
+| `500` | The storage has failed, which the app remembers for 1 minute, or the image needed more than 30 seconds, which it remembers for 10 minutes. |
+| `503` | Too many thumbnails are being made. Try again after the seconds in `Retry-After`. A request waits up to 20 seconds before, and the image stays in the queue for up to 2 minutes, so that a later request finds the thumbnail. The answer comes at once if 1000 thumbnails or 3000 requests are waiting. |
+
+### Stored files
+
+A thumbnail is made for its first request, so images that you already have get thumbnails too. It is then stored in the directory `.thumbnails` of the disk of its file. All instances of the app that use this disk share it. FastSchema always sends thumbnails itself, also those of an S3 disk.
+
+- When a file is deleted, its thumbnails are deleted with it. On S3, the access key needs the permission to list the bucket for this.
+- **If you turn off the thumbnails for good, or change `APP_KEY`, delete the directory `.thumbnails` on every disk.** The app can not find the old thumbnails then, so those of files that are deleted later would stay.
+- The names in this directory are made with a key from `APP_KEY`, so nobody can guess them. FastSchema does not serve the directory under the `public_path` of a disk. A public bucket, or another web server in front of the files, can serve it to somebody who knows a name.
+- If you change a size, new thumbnails are made. The old ones stay until their file is deleted.
+- You can delete the directory `.thumbnails` at any time, for example after you have changed a size. The app makes the files again when it needs them.
+- The path of a file record can not be in this directory. Such a request gives the error `422`.
+- If you replace the content of a file outside of FastSchema, delete the directory, because the app does not notice the change.
+
+### Memory and limits
+
+The app reads the header of an image first. It refuses the image if
+
+- it has more than `max_pixels`,
+- a side is longer than 65535 pixels,
+- the file is larger than 100 MB,
+- or decoding needs more than 12 bytes for each pixel of `max_pixels`. Some rare kinds need more than that for each pixel, so they can have fewer pixels. With the default settings these are progressive JPEG files with full color above 32 million pixels, with RGB colors above 25 million, and with CMYK colors above 20 million.
+
+One size of a very long image can need too much memory, for example an image of 600 x 65000 pixels and a size with only a width of 600 pixels. Only this size gets the status `422` then.
+
+A JPEG with far more scans than usual encoders write is refused while it is read. A few valid files are refused because the decoder can not read them, such as progressive JPEG files with restart markers.
+
+All images that are decoded at the same time share one limit for the memory. It is 12 bytes for each pixel of `max_pixels`, but at least 150 MB and 5 bytes for each pixel, and the memory for one thumbnail of the largest size. With the default settings and sizes up to 1600 x 1600 pixels, this is about 530 MB, also with a higher `concurrency`. Images that need more than what is free wait, and the images behind them wait too. The app itself needs memory too, about 40 MB in this measurement:
+
+| Image | Time | Largest memory of the process |
+| --- | --- | --- |
+| JPEG, 12 million pixels | 0.7 s | 65 MB |
+| Progressive JPEG with full color, 12 million pixels | 1.3 s | 220 MB |
+| PNG, 12 million pixels | 1.2 s | 95 MB |
+| JPEG, 40 million pixels | 2.6 s | 107 MB |
+| Progressive JPEG, 40 million pixels | 3.5 s | 336 MB |
+| PNG, 40 million pixels | 3.8 s | 202 MB |
+| PNG with 16 bits and interlacing, 30 million pixels | 2.4 s | 507 MB |
+| Progressive JPEG with CMYK colors, 19 million pixels | 4.2 s | 497 MB |
+| Ten JPEG with 12 million pixels at once | 4.7 s | 128 MB |
+| Ten JPEG with 40 million pixels at once | 13.9 s | 173 MB |
+| Eight progressive JPEG with 40 million pixels at once | 20.2 s | 338 MB |
+
+These are the values of one computer with local files, `concurrency` 2 and a size of 1600 x 1600 pixels. In the last row the images are decoded one after the other, and a request that had waited for 20 seconds got the status `503`.
+
+A server with little memory should have a lower `max_pixels`: `16000000` needs about 280 MB with the same sizes. If the usual photos of your users have more pixels, raise it. The limit for decoding an image, and for making the thumbnail, is 30 seconds. The slowest files that are accepted took about 5 seconds here for a size of 300 pixels, and about 12 seconds for a transparent image and a size of 4096 pixels.
+
+Somebody who may upload files can keep the app busy with new images that need much time. Thumbnails that are not stored yet then come late or get the status `503`, also those of other users. Stored thumbnails and all other requests are not affected. Give the permission to upload only to users that you trust with this.
+
+The links make the answers larger. A list of 100 images with two sizes has 70 KB instead of 34 KB before compression, and took 13 ms instead of 8 ms.
 
 ## Usage
 

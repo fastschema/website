@@ -24,9 +24,9 @@ tag2, _ := db.Builder[Tag](tx).Create(ctx, fs.Map{
 blog, err := db.Builder[Blog](tx).Create(ctx, fs.Map{
   "title": "Hello World",
   "body":  "This is a blog post",
-  "tags": []*schema.Entity{
-    schema.NewEntity(tag1.ID),
-    schema.NewEntity(tag2.ID),
+  "tags": []*entity.Entity{
+    entity.New(tag1.ID),
+    entity.New(tag2.ID),
   },
 })
 
@@ -50,7 +50,7 @@ The `Commit` method is used to commit a transaction. If the transaction is not c
 func (tx *Tx) Rollback() error
 ```
 
-The `Rollback` method is used to roll back a transaction. If the transaction is not rolled back, the changes will be saved.
+The `Rollback` method is used to roll back a transaction. The changes of the transaction will not be saved.
 
 `Rollback` returns an error if the transaction cannot be rolled back.
 
@@ -67,7 +67,7 @@ The `WithTx` method is used to execute a function within a transaction. If the `
 **Example:**
 
 ```go
-err := db.WithTx(client, context.Background(), func(tx db.Client) error {
+err := db.WithTx(client, ctx, func(tx db.Client) error {
   tag1, _ := db.Builder[Tag](tx).Create(ctx, fs.Map{
     "name": "Tag 1",
     "desc": "Tag 1 description",
@@ -77,12 +77,12 @@ err := db.WithTx(client, context.Background(), func(tx db.Client) error {
     "desc": "Tag 2 description",
   })
 
-  blog, err := db.Builder[Blog](tx).Create(ctx, fs.Map{
+  _, err := db.Builder[Blog](tx).Create(ctx, fs.Map{
     "title": "Hello World",
     "body":  "This is a blog post",
-    "tags": []*schema.Entity{
-      schema.NewEntity(tag1.ID),
-      schema.NewEntity(tag2.ID),
+    "tags": []*entity.Entity{
+      entity.New(tag1.ID),
+      entity.New(tag2.ID),
     },
   })
 

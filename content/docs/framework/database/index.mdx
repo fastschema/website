@@ -15,7 +15,7 @@ If you want to use a different ORM or database package, you can implement the `d
 
 ```go
 type Client interface {
-Dialect() string
+	Dialect() string
 	// Exec executes a query that does not return records. For example, in SQL, INSERT or UPDATE.
 	// It return a sql.Result and an error if any.
 	Exec(ctx context.Context, query string, args ...any) (sql.Result, error)
@@ -43,13 +43,16 @@ Dialect() string
 	Reload(
 		ctx context.Context,
 		newSchemaBuilder *schema.Builder,
-		migration *Migration,
+		migration *Changes,
 		disableForeignKeys bool,
 		enableMigrations ...bool,
 	) (Client, error)
 	DB() *sql.DB
 	Config() *Config
 	Hooks() *Hooks
+
+	// GenerateMigrationFiles compares current database state with schema and generates migration SQL
+	GenerateMigrationFiles(ctx context.Context, name string) error
 }
 ```
 
@@ -60,17 +63,29 @@ Dialect() string
 
 ```go
 type Config struct {
-	Driver          string
-	Name            string
-	Host            string
-	Port            string
-	User            string
-	Pass            string
-	Logger          logger.Logger
-	LogQueries      bool
-	MigrationDir    string
-	IgnoreMigration bool
-	Hooks           func() *Hooks
+	Driver             string
+	Name               string
+	Host               string
+	Port               string
+	User               string
+	Pass               string
+	Logger             logger.Logger
+	LogQueries         bool
+	MigrationDir       string
+	MigrationMode      string
+	DisableForeignKeys bool
+	UseSoftDeletes     bool
+	Hooks              func() *Hooks
+
+	SSLMode                string
+	SQLiteJournalMode      string
+	SQLiteCacheSize        int
+	SQLiteOnlyMainFile     bool
+	MigrationDropUnmanaged bool
+	MaxOpenConns           int
+	MaxIdleConns           int
+	ConnMaxIdleTime        int
+	ConnMaxLifetime        int
 }
 ```
 
@@ -86,8 +101,13 @@ type Config struct {
 - `Logger`: The logger to use for logging database queries.
 - `LogQueries`: Whether to log database queries.
 - `MigrationDir`: The directory where migration files are stored.
-- `IgnoreMigration`: Whether to ignore migration files.
+- `MigrationMode`: `auto`, the default, applies the changes of the schemas when the client is created. With `manual`, you [apply them yourself](/docs/framework/database/migrations#manual-migrations).
+- `DisableForeignKeys`: Whether to create no foreign keys.
+- `UseSoftDeletes`: Whether to mark records as deleted instead of removing them.
 - `Hooks`: A function that returns db hooks.
+- `SQLiteOnlyMainFile`: Whether to refuse the statements `ATTACH` and `VACUUM`, which open or write other files than the SQLite database.
+
+The other fields have the same meaning as the [environment variables](/docs/configuration#database) whose names begin with `DB_`.
 
 <Callout type="error" title="IMPORTANT">
 
@@ -204,3 +224,72 @@ client := app.DB()
 - `DB_USER`
 - `DB_PASS`
 - `DB_LOGGING`
+
+### Use your own client
+
+An app can also use a client that you created yourself. It then ignores `DBConfig` and the environment variables of the database.
+
+Connect the hooks and load the roles, so that permissions, the audit log and webhooks work:
+
+```go {15-20,33}
+appSchemas := []any{Blog{}, Tag{}}
+builder, err := schema.NewBuilderFromDir("data/schemas", append(appSchemas, fs.SystemSchemaTypes...)...)
+if err != nil {
+  log.Fatal(err)
+}
+
+var app *fastschema.App
+client, err := entdbadapter.NewClient(&db.Config{
+  Driver:       "mysql",
+  Name:         "fastschema",
+  Host:         "localhost",
+  Port:         "3306",
+  User:         "root",
+  Pass:         "123",
+  Hooks: func() *db.Hooks {
+    if app == nil {
+      return &db.Hooks{}
+    }
+    return app.Hooks().DBHooks
+  },
+  MigrationDir: "data/migrations",
+}, builder)
+if err != nil {
+  log.Fatal(err)
+}
+
+app, err = fastschema.New(&fs.Config{DB: client, SystemSchemas: appSchemas})
+if err != nil {
+  log.Fatal(err)
+}
+
+// The app does not load the roles itself if it gets a client.
+if err := app.UpdateCache(ctx); err != nil {
+  log.Fatal(err)
+}
+```
+
+- The directories `data/schemas` and `data/migrations` must exist.
+- Give the client the same schemas as the app: the ones of `SystemSchemas`, `fs.SystemSchemaTypes` and the directory of the schemas.
+- Without the roles, the routes that need a permission refuse all requests, also those of root users.
+- Without the hooks, the database hooks of the app and its plugins do not run, and there are no entries in the audit log, no webhooks for changed content and no [realtime updates](/docs/backend/realtime-updates). Changes of roles and passwords take effect at once only if the hooks are connected.
+- If you implement `db.Client` yourself, your client has to call the hooks.
+
+`Shutdown` of the app closes the client.
+
+#### Manual migrations
+
+With `MigrationMode: "manual"`, the tables must exist before `fastschema.New` is called. For an empty database, generate and apply the first migration with the client:
+
+```go
+import toolservice "github.com/fastschema/fastschema/services/tool"
+
+if err := toolservice.MigrationGenerate(ctx, client, "init"); err != nil {
+  log.Fatal(err)
+}
+if _, err := toolservice.MigrationUp(ctx, client, 0); err != nil {
+  log.Fatal(err)
+}
+```
+
+Do this in a separate command of your program and not at every start, so that you can review the files in `MigrationDir` before you apply them. See [Manual migrations](/docs/framework/database/migrations#manual-migrations).

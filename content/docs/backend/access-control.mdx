@@ -55,13 +55,15 @@ A User should belong to one or many roles. You can assign roles to the user by u
 
 At the first time you run the FastSchema, it will create three default roles: `admin`, `user`, and `guest`. You can manage the roles by going to the Admin Panel and clicking on the **Roles & Permissions** link under the **Settings** menu.
 
+Requests cannot delete or rename a default role, remove its `system` flag, or give the `root` flag to `user` or `guest`, and the `admin` role keeps its `root` flag. The answer is `400`, also for root users. If `user` or `guest` has the `root` flag from before, you can remove it. A default role that was renamed before can get its name back.
+
 You can create new roles, assign permissions to the roles, and assign roles to the users.
 
 <Callout type="info" title="Root Role">
 
 A root role is a special role that has all the permissions. By default, the `admin` role is the root role.
 
-You can make any role a root role by enabling the `root` option in the role update page.
+You can make any role except `user` and `guest` a root role by enabling the `root` option in the role update page.
 
 Role rules support `$args` that represents the role that the rule is attached to.
 
@@ -101,6 +103,10 @@ A permission has a `resource` and a `value`. The value is `allow`, `deny` or a r
 
 If more than one permission of a role matches a resource, the most specific one counts, in any order. The role above can use all schemas except `user`.
 
+### Versions
+
+A schema with [versions](/docs/backend/versions#permissions) also has the actions `versions` and `restore`. A wildcard covers them as well.
+
 ### Relations
 
 Reading a related schema with `select` or `filter` needs its own `list` or `detail` permission. To show the author of a post, a role needs `api.content.post.list` and `api.content.user.list`. Otherwise the answer is `403`.
@@ -115,6 +121,16 @@ Some actions are only possible for root users, whatever the permissions say:
 - Changing the account of a root user.
 - Deleting the files of other users.
 - Changing the owner, the disk or the path of a file record, or adding a record for a stored file.
+- Adding, changing or removing the rule of a role or a permission. Other users with the permission to manage roles can still set a permission to `allow` or `deny`, if it has no rule.
+- Adding, changing or removing the setter or getter of a field, renaming or removing such a field, and deleting a schema that has one. A change of the schema at the other side of a relation must not change such a field either.
+- In a schema that has a field with a getter: renaming or removing any field, changing its type or its relation, giving another field its name, or changing a setting that can change stored values: making an optional field required, changing `db`, removing or changing the value of an enum, or a smaller `size`. This includes changes from the schema at the other side of a relation, and deleting that schema.
+- Using a table that belongs to another schema or relation, or a column that has a setter or getter, in a schema or a relation.
+
+Rules, setters and getters can use the database without the permissions of a user. That is why only root users can write them. Those that exist keep working. Other users get `403`.
+
+A getter can use the other fields of the record, and the server does not know which ones. That is why the limit for schemas with a getter applies to all their fields. Other users can still add fields and relations, add values to an enum, make a field optional, and change labels, the order, rules, defaults and other settings. A string without a `size` counts as 255 characters. If only the field at the other side of a relation gets another name, that is possible too. Relations to `user` and the other schemas of FastSchema are not concerned.
+
+An [API key](/docs/backend/api-keys) never has a root role, so these limits always apply to it.
 
 <Callout type="warn" title="Permissions with a modifier">
 

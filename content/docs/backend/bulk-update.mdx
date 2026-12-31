@@ -32,3 +32,5 @@ Refer to the [update record](/docs/backend/update-record#update-data) documentat
 ## Response
 
 The bulk update API endpoint returns the number of records updated in the response body.
+
+If a value breaks the [validation rules](/docs/concepts#validation-rules) of its field, no record is updated and the answer has the status `422`.

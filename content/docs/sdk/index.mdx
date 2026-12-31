@@ -46,6 +46,46 @@ await fs.auth().login({
 await fs.init();
 ```
 
+## API keys
+
+A program can use an [API key](/docs/backend/api-keys) instead of a login:
+
+```typescript
+const fs = new FastSchema("https://myapp.ltd", {
+  apiKey: process.env.FASTSCHEMA_API_KEY,
+});
+await fs.init();
+```
+
+<Callout type="warn">
+
+Only use a key in code that runs on a server or in a script. In a browser, everyone who opens the
+page can read it.
+
+</Callout>
+
+- `init()` loads the schemas, for which a role of the key needs the permission `api.config`. An
+  error is in `fs.state().error`. Without `init()`, `fs.schema("post")` can still read and write
+  records.
+- A key has no account, so `fs.state().authUser` is empty, and the methods of `fs.auth()` and
+  `fs.file().registerURL()` do not work.
+- `apiKey` cannot be combined with `authStore` or `request`.
+
+A signed in user with a root role can manage the keys:
+
+```typescript
+const { items, max_lifetime } = await fs.apiKeys().list({ page: 1, limit: 20 });
+
+const created = await fs.apiKeys().create({
+  name: "Nightly import",
+  role_ids: [roleId],
+  expires_at: new Date("2027-04-10"), // Optional, 90 days by default
+});
+console.log(created.key); // Only this answer contains the key
+
+await fs.apiKeys().revoke(created.id);
+```
+
 ## Expired sessions
 
 When the server has refresh tokens enabled, the SDK renews the access token on its own: a request
@@ -179,6 +219,24 @@ const updated = await fs.schema("tag").update(id, {
 });
 ```
 
+### Refused values
+
+If a create or an update breaks the [validation rules](/docs/concepts#validation-rules) of the schema, the error has the code `VALIDATION_FAILED`. `getInvalidFields()` returns the fields to correct, or an empty list for any other error:
+
+```typescript
+import { getInvalidFields } from "fastschema";
+
+try {
+  await fs.schema("tag").create({ name: "" });
+} catch (error) {
+  for (const { field, rule, message } of getInvalidFields(error)) {
+    console.log(field, rule, message);
+  }
+}
+```
+
+`checkFieldRules(field, value)` checks a value before it is sent. Patterns that JavaScript cannot check are left to the server.
+
 ### Delete content
 
 ```typescript
@@ -219,6 +277,116 @@ const result = await fs.file().upload(files);
 
 Nodejs version before 20 does not support the `File` object.
 You can use package `@web-std/file` to create a `File` object.
+
+### Private files
+
+If the server has a disk for [private files](/docs/framework/storage#private-files), the option `disk` stores the files there. The URL of a private file works only for a short time, so save the ID of the file and ask for a new link when you need one.
+
+```typescript
+import { isPrivateFile } from "fastschema";
+
+const { private: disks } = await fs.file().disks();
+const { success } = await fs.file().upload(files, { disk: disks[0] });
+
+console.log(isPrivateFile(success[0])); // true
+
+const url = await fs.file().getURL(success[0].id);
+// This link saves the file instead of opening it.
+const download = await fs.file().getURL(success[0].id, { download: true });
+```
+
+- `disks()` needs the permission `api.file.upload`. It returns the private disks that the user may upload files to in `private`. `default_allowed` is `true` if the user can upload files without `disk`, and `default_private` is `true` if these files are private.
+- `getURL(id)` reads the record of the file, so the user needs the permission `api.content.file.detail`. Without it, the SDK looks for the file in the list, which needs `api.content.file.list`.
+- `isPrivateFile(file)` checks the record of a file. `fs.file().isPrivateURL(url)` checks a URL without a record, and it is `true` only for links with the address of the API.
+
+## Versions
+
+If a schema has [versions](/docs/backend/versions), the SDK can read and restore them:
+
+```ts
+const posts = fs.schema("post");
+
+const { items } = await posts.versions(id);
+const { data } = await posts.version(id, 3);
+const { changed } = await posts.compareVersions(id, 3); // With the record as it is now
+
+const plan = await posts.restore(id, 3, { dryRun: true });
+console.log(plan.restored, plan.skipped);
+await posts.restore(id, 3, { fields: ["title"] });
+```
+
+With `baseVersion`, an update does not overwrite the change of someone else. `delete(id, { baseVersion })` works the same way.
+
+```ts
+import { getVersionConflict } from "fastschema";
+
+const { record, version } = await posts.getWithVersion(id);
+try {
+  await posts.update(id, { title: "New" }, { baseVersion: version });
+} catch (error) {
+  const conflict = getVersionConflict(error);
+  if (!conflict) throw error;
+  console.log(`Changed by ${conflict.actor_id} at ${conflict.created_at}`);
+}
+```
+
+## Webhooks
+
+A signed in user with a root role can manage the [webhooks](/docs/backend/webhooks), if the server has them turned on:
+
+```typescript
+const created = await fs.webhooks().create({
+  name: "Search index",
+  url: "https://example.com/webhook",
+  schemas: ["tag"], // Or ["*"] for all
+  events: ["content.create", "content.update", "content.delete"],
+});
+console.log(created.secret); // Only this answer and that of rotate() have it
+
+const { status, error } = await fs.webhooks().test(created.id);
+
+const failed = await fs.webhooks().deliveries({
+  webhook: created.id,
+  status: "failed",
+});
+for (const { id } of failed.items) {
+  await fs.webhooks().resend(id);
+}
+```
+
+The other methods are `list()`, `update()`, `delete()`, `rotate()` and `delivery()`. To verify the messages in your program, use a library of [Standard Webhooks](/docs/backend/webhooks#verify-a-message).
+
+## Backups
+
+A signed in user with a root role can make [backups](/docs/backend/backup) of the database, if the server has them turned on. The content of uploaded files is not in a backup:
+
+```typescript
+let backup = await fs.backups().create(passphrase); // At least 12 characters
+while (backup.state === "running") {
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+  backup = await fs.backups().get(backup.id);
+}
+if (backup.state === "failed") throw new Error(backup.error);
+
+const { body } = await fs.backups().download(backup.id); // The encrypted file
+await fs.backups().delete(backup.id);
+```
+
+`list()` returns all backups, and in `keep` how many the server keeps. In a browser, use a link to `downloadUrl(id)`: the file is written to the disk and does not have to fit into the memory.
+
+## Jobs
+
+A signed in user with a root role can see the [jobs](/docs/plugins/jobs) of the plugins and start one now:
+
+```ts
+const { items } = await fs.jobs().list();
+for (const { plugin, name, state, next_run_at } of items) {
+  console.log(plugin, name, state, next_run_at);
+}
+
+// Does not wait for the end. Fails with the status 409 if the job runs already.
+await fs.jobs().run('cleanup', 'delete-drafts');
+```
 
 ## Realtime Updates
 

@@ -108,6 +108,7 @@ type Category struct {
 - `namespace`: Custom the schema namespace.
 - `label_field`: Custom the label field.
 - `disable_timestamp`: Disable the timestamp fields.
+- `versions`: Turn the [history of the records](/docs/backend/versions) on, with the defaults. Use the tag `fs.versions` for its settings, for example `fs.versions:"{'keep':10,'exclude':['note']}"`.
 - `db`: Custom the DB index and unique constraint for the table.
 
 **Example:**
@@ -203,7 +204,7 @@ Using the `Schema()` method brings more flexibility to customize the schema. You
 
 - `Name`: Custom the schema name
 - `Namespace`: Custom the schema namespace
-- `LabelField`: Custom the label field
+- `LabelFieldName`: Custom the label field
 - `Fields`: Custom the fields
 
 <Callout type="warn" title="Customize Fields using Schema method">
@@ -212,7 +213,7 @@ The fields in the schema method will only be used to override the existing field
 
 The updated fields in the schema method will be matched with the fields in the struct based on the field name.
 
-If there are any fields returned by the schema method that are not in the struct, they will be ignored.
+If there are any fields returned by the schema method that are not in the struct, an error will be returned.
 
 If you want to add new fields, you need to include them in the struct.
 
@@ -229,19 +230,19 @@ type Category struct {
   Slug  string `json:"slug"`
 }
 
-func (c Category) Schema() *Schema {
-  return &Schema{
+func (c Category) Schema() *schema.Schema {
+  return &schema.Schema{
     Name: "cat",
     Namespace: "cats",
-    LabelField: "slug",
-    Fields: []*Field{
+    LabelFieldName: "slug",
+    Fields: []*schema.Field{
       {
-        Type: "string",
+        Type: schema.TypeString,
         Name: "name",
         Label: "Category Name",
       },
       {
-        Type: "string",
+        Type: schema.TypeString,
         Name: "slug",
         Label: "Category slug",
       },
@@ -267,7 +268,7 @@ func (c Category) Schema() *Schema {
     {
       "type": "string",
       "name": "slug",
-      "label": "Category Slug"
+      "label": "Category slug"
     }
   ]
 }
@@ -321,7 +322,7 @@ FastSchema uses the `json` tag to customize the field `name`.
 ```go
 type Category struct {
   Slug  string `json:"slug" fs:"unique;size=255;label=Url"`
-  Name  string `json:"name" fs:"label_field;filterable`
+  Name  string `json:"name" fs:"label_field;filterable"`
   Views int    `json:"views" fs:"type=uint64;optional;sortable"`
   Note  string `json:"note" fs:"optional;default=Empty Note"`
   Image any    `json:"image" fs:"type=file;multiple;optional"`
@@ -391,6 +392,7 @@ The value of `fs.enums` tag must meet the following criteria:
 
 ```go
 type Category struct {
+  Name   string `json:"name"`
   Status string `json:"status" fs:"type=enum" fs.enums:"[{'value':'active','label':'Active'},{'value':'inactive','label':'Inactive'}]"`
 }
 ```
@@ -420,6 +422,10 @@ type Category struct {
   "namespace": "categories",
   "label_field": "name",
   "fields": [
+    {
+      "type": "string",
+      "name": "name"
+    },
     {
       "type": "enum",
       "name": "status",
@@ -502,7 +508,7 @@ type Blog struct {
       "name": "name"
     },
     {
-      "type": "m2m",
+      "type": "relation",
       "name": "blogs",
       "relation": {
         "type": "m2m",
@@ -525,7 +531,7 @@ type Blog struct {
       "name": "name"
     },
     {
-      "type": "m2m",
+      "type": "relation",
       "name": "tags",
       "relation": {
         "type": "m2m",
@@ -604,6 +610,63 @@ type Blog struct {
 </Tab>
 </Tabs>
 
+### Customize with tag `fs.validation`
+
+`fs.validation` tag is used to define the [validation rules](/docs/concepts#validation-rules) for the values of the field.
+
+The value of `fs.validation` tag must meet the following criteria:
+
+- A valid [HJSON](https://github.com/hjson/hjson-go) string.
+- Represent the `*schema.FieldValidation` type.
+
+**Example:**
+
+<Tabs items={["Go Struct","Output Schema"]}>
+<Tab value="Go Struct">
+
+```go
+type Product struct {
+  Name  string  `json:"name" fs.validation:"{'max_length':80,'not_empty':true}"`
+  Price float64 `json:"price" fs.validation:"{'min':0,'max':10.5}"`
+}
+```
+
+</Tab>
+<Tab value="Output Schema">
+
+```json
+{
+  "name": "product",
+  "namespace": "products",
+  "label_field": "name",
+  "fields": [
+    {
+      "type": "string",
+      "name": "name",
+      "label": "Name",
+      "validation": {
+        "max_length": 80,
+        "not_empty": true
+      }
+    },
+    {
+      "type": "float64",
+      "name": "price",
+      "label": "Price",
+      "validation": {
+        "min": 0,
+        "max": 10.5
+      }
+    }
+  ]
+}
+```
+
+</Tab>
+</Tabs>
+
+Both the tag and HJSON read a backslash as an escape, so a pattern needs `\\\\d` for `\d`. A class such as `[0-9]` is easier to read.
+
 ### Customize with tag `fs.db`
 
 `fs.db` tag is used to define the database properties for the field.
@@ -620,7 +683,7 @@ The value of `fs.db` tag must meet the following criteria:
 
 ```go
 type Blog struct {
-  Name    string `json:"name" fs.db:"{'collation':'utf8mb4_unicode_ci','key':'PRIMARY'}"`
+  Name    string `json:"name" fs.db:"{'collation':'utf8mb4_unicode_ci','key':'UNI'}"`
 }
 ```
 
@@ -630,7 +693,7 @@ type Blog struct {
 ```json
 {
   'collation': 'utf8mb4_unicode_ci',
-  'key': 'PRIMARY'
+  'key': 'UNI'
 }
 ```
 
@@ -648,7 +711,7 @@ type Blog struct {
       "name": "name",
       "db": {
         "collation": "utf8mb4_unicode_ci",
-        "key": "PRIMARY"
+        "key": "UNI"
       }
     }
   ]
@@ -685,6 +748,8 @@ The expression can access the following variables:
 
 Using the `fs.setter` tag, you will be able to customize the field value before saving it to the database.
 
+In an update, the setter gets the plain value of the field or its value in `$set`, and runs once. `$add` and `$clear` do not pass their value to the setter: `$add` adds to the stored value, and `$clear` sets the field to `null`.
+
 Some common use cases for the setter method are:
 
 - Setting the default value for the field.
@@ -697,7 +762,8 @@ Some common use cases for the setter method are:
 
 ```go title="Go Struct"
 type Blog struct {
-  Author *Author* `json:"author" fs.setter:"$context.Value('user').ID"`
+  Name   string `json:"name"`
+  Author *User  `json:"author" fs.relation:"{'type':'o2m','schema':'user','field':'blogs'}" fs.setter:"$context.Value('user').ID"`
 }
 ```
 
@@ -705,7 +771,7 @@ type Blog struct {
 
 ```go title="Go Struct"
 type User struct {
-  Password string `json:"password" fs.setter:"fs.setter:"$args.Exist && $args.Value != '' ? $hash($args.Value) : $undefined"`
+  Password string `json:"password" fs.setter:"$args.Exist && $args.Value != '' ? $hash($args.Value) : $undefined"`
 }
 ```
 

@@ -3,12 +3,17 @@
   "pages": [
     "access-control",
     "authentication",
+    "api-keys",
     "list-records",
     "create-record",
     "update-record",
     "delete-record",
     "bulk-update",
     "bulk-delete",
-    "realtime-updates"
+    "versions",
+    "realtime-updates",
+    "webhooks",
+    "backup",
+    "mcp"
   ]
 }

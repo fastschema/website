@@ -25,6 +25,8 @@ app.Start()
 
 The above code creates a new instance of the FastSchema Application using default configuration options and starts the application.
 
+To use the server of another Go program instead, see [Serve with net/http](#serve-with-nethttp).
+
 The default FastSchema Application includes all the features and functionality of a full BaaS, including real-time data syncing, automatic database generation, ready-to-use RESTful APIs, and an intuitive Admin Panel for effortless content management.
 
 ## Configuration
@@ -43,24 +45,43 @@ The `fs.Config` struct allows you to configure the following options:
 
 ```go
 type Config struct {
-	Dir               string         `json:"dir"`
-	AppName           string         `json:"app_name"`
-	AppKey            string         `json:"app_key"`
-	Port              string         `json:"port"`
-	BaseURL           string         `json:"base_url"`
-	DashURL           string         `json:"dash_url"`
-	APIBaseName       string         `json:"api_base_name"`
-	DashBaseName      string         `json:"dash_base_name"`
-	Logger            logger.Logger  `json:"-"`
-	LoggerConfig      *logger.Config `json:"logger_config"` // If Logger is set, LoggerConfig will be ignored
-	DB                db.Client      `json:"-"`
-	DBConfig          *db.Config     `json:"db_config"` // If DB is set, DBConfig will be ignored
-	StorageConfig     *StorageConfig `json:"storage_config"`
-	AuthConfig        *AuthConfig    `json:"auth_config"`
-	MailConfig        *MailConfig    `json:"mail_config"`
-	SystemSchemas     []any          `json:"-"` // types to build the system schemas
-	Hooks             *Hooks         `json:"-"`
-	HideResourcesInfo bool           `json:"hide_resources_info"`
+	Dir                     string                        `json:"dir"`
+	AppName                 string                        `json:"app_name"`
+	AppKey                  string                        `json:"app_key"`
+	BrandName               string                        `json:"brand_name"` // White-label brand name shown in the dash; empty falls back to AppName
+	BrandDescription        string                        `json:"brand_description"` // Tagline shown under the brand name
+	BrandLogo               string                        `json:"brand_logo"` // Logo as URL, data-URI, or inline SVG (sanitized client-side)
+	BrandFavicon            string                        `json:"brand_favicon"` // Favicon as URL, data-URI, or inline SVG (sanitized client-side)
+	Port                    string                        `json:"port"`
+	BaseURL                 string                        `json:"base_url"`
+	DashURL                 string                        `json:"dash_url"`
+	APIBaseName             string                        `json:"api_base_name"`
+	DashBaseName            string                        `json:"dash_base_name"`
+	Logger                  logger.Logger                 `json:"-"`
+	LoggerConfig            *logger.Config                `json:"logger_config"` // If Logger is set, LoggerConfig will be ignored
+	DB                      db.Client                     `json:"-"`
+	DBConfig                *db.Config                    `json:"db_config"` // If DB is set, DBConfig will be ignored
+	StorageConfig           *StorageConfig                `json:"storage_config"`
+	AuthConfig              *AuthConfig                   `json:"auth_config"`
+	MailConfig              *MailConfig                   `json:"mail_config"`
+	RolePermissionSettings  *RolePermissionSettingsConfig `json:"role_permission_settings"`
+	AuditConfig             *AuditConfig                  `json:"audit_config"`
+	SystemSchemas           []any                         `json:"-"` // types to build the system schemas
+	Hooks                   *Hooks                        `json:"-"`
+	HideResourcesInfo       bool                          `json:"hide_resources_info"`
+	MaxRequestBodySize      int                           `json:"max_request_body_size"` // in bytes, default is 4MB
+	TrustedProxies          []string                      `json:"trusted_proxies"` // IP addresses or CIDR ranges of the reverse proxies in front of the app
+	WebSocketOrigins        []string                      `json:"websocket_origins"`
+	MaxWebSocketConnections int                           `json:"max_websocket_connections"`
+	CORSConfig              *CORSConfig                   `json:"cors_config"`
+	ShutdownTimeout         int                           `json:"shutdown_timeout"`
+	DisableSignalHandling   bool                          `json:"disable_signal_handling"`
+	PluginTimeout           int                           `json:"plugin_timeout"`
+	PluginConfig            *PluginConfig                 `json:"plugin_config"`
+	OutboundConfig          *OutboundConfig               `json:"outbound_config"`
+	WebhookConfig           *WebhookConfig                `json:"webhook_config"`
+	MCPConfig               *MCPConfig                    `json:"mcp_config"`
+	BackupConfig            *BackupConfig                 `json:"backup_config"`
 }
 ```
 
@@ -94,7 +115,7 @@ When you deploy the FastSchema Application to a production environment, you shou
 
 The `DashURL` option allows you to specify the URL where the FastSchema Admin Panel should be accessible.
 
-The default `DashURL` is `http://localhost:<port>/admin`.
+The default `DashURL` is `http://localhost:<port>/dash`.
 
 ### APIBaseName
 
@@ -102,7 +123,7 @@ By default, all the API routes are prefixed with `/api`, you can change this pre
 
 ### DashBaseName
 
-By default, all the Admin Panel routes are prefixed with `/admin`, you can change this prefix by setting the `DashBaseName` option.
+By default, all the Admin Panel routes are prefixed with `/dash`, you can change this prefix by setting the `DashBaseName` option.
 
 <Callout type="warn">
 
@@ -131,7 +152,7 @@ If no database client is specified, the FastSchema Application will use the defa
 
 The default DB client will also looking for the configuration from the environment variables. If there is no environment variable set, it will use a SQLite database.
 
-For more information on how to create a custom database client, see the [Database](/docs/framework/database/) documentation.
+A custom client needs the hooks of the app, and the app has to load the roles. See [Use your own client](/docs/framework/database#use-your-own-client).
 
 ### StorageConfig
 
@@ -149,6 +170,12 @@ The `AuthConfig` option allows you to specify the configuration for the authenti
 
 The `MailConfig` option allows you to specify the configuration for the mail system that the FastSchema Application should use to send emails.
 
+### MaxRequestBodySize
+
+The `MaxRequestBodySize` option is the largest size of a request in bytes. A larger request gets the status `413`. This also limits uploads.
+
+If it is `0`, the environment variable `MAX_REQUEST_BODY_SIZE` is used. The default is 4 MB.
+
 ### HideResourcesInfo
 
 The `HideResourcesInfo` option allows you to disable printing the resources information in the console when the FastSchema Application starts.
@@ -161,34 +188,42 @@ This accepts a list of any types that you want to use to build the system schema
 
 For more information on how to create system schema types, see the [System Schema](/docs/framework/database/system-schema) documentation.
 
+## Serve with net/http
+
+`HTTPAdaptor` returns a handler for the server of your own Go program. Use it instead of `Start`:
+
+```go
+app, err := fastschema.New(&fs.Config{
+  MaxRequestBodySize: 50 * 1024 * 1024, // 50 MB
+})
+if err != nil {
+  log.Fatal(err)
+}
+
+handler, err := app.HTTPAdaptor()
+if err != nil {
+  log.Fatal(err)
+}
+
+log.Fatal(http.ListenAndServe(":8000", handler))
+```
+
+<Callout type="warn">
+
+`MaxRequestBodySize` also counts for this handler. If your users upload files above 4 MB, you must raise it. A smaller limit of your server, such as `http.MaxBytesHandler`, also leads to the status `413`.
+
+</Callout>
+
+`Shutdown` of the app does not stop your server. Shut down the server first, and the app after it.
+
 ## Methods
 
 The FastSchema Application provides a number of methods that allow you to interact with the application and customize its behavior.
 
-It implements the `fs.App` interface which includes the following methods:
+It implements the `fs.App` interface, which has the following methods:
 
 ```go
-type App interface {
-	Key() string
-	Name() string
-	Config() *Config
-	SchemaBuilder() *schema.Builder
-	DB() db.Client
-	Resources() *ResourcesManager
-	Reload(ctx context.Context, migration *db.Migration) (err error)
-	Logger() logger.Logger
-	UpdateCache(ctx context.Context) error
-	Roles() []*Role
-	Disk(names ...string) Disk
-	Disks() []Disk
-	GetAuthProvider(name string) AuthProvider
-
-	Mailer(...string) Mailer
-	Mailers() []Mailer
-
-	AddResource(resource *Resource)
-	AddMiddlewares(hooks ...Middleware)
-
+type Hookable interface {
 	Hooks() *Hooks
 
 	OnPreResolve(hooks ...Middleware)
@@ -208,6 +243,34 @@ type App interface {
 
 	OnPreDBDelete(hooks ...db.PreDBDelete)
 	OnPostDBDelete(hooks ...db.PostDBDelete)
+
+	OnPreUserRegister(hooks ...PreUserRegisterHook)
+}
+
+type App interface {
+	Hookable
+	Key() string
+	Name() string
+	Dir() string
+	Config() *Config
+	SchemaBuilder() *schema.Builder
+	SystemSchemas() []any
+	DB() db.Client
+	Resources() *ResourcesManager
+	Reload(ctx context.Context, dbChanges *db.Changes) (err error)
+	Logger() logger.Logger
+	UpdateCache(ctx context.Context) error
+	Roles() []*Role
+	Disk(names ...string) Disk
+	Disks() []Disk
+	GetAuthProvider(name string) AuthProvider
+
+	Mailer(...string) Mailer
+	Mailers() []Mailer
+
+	AddResource(resource *Resource)
+	AddMiddlewares(hooks ...Middleware)
+	JwtCustomClaimsFunc() JwtCustomClaimsFunc
 }
 ```
 
@@ -226,12 +289,12 @@ app.AddResource(fs.Get("/", func(c fs.Context, _ any) (string, error) {
 The `AddMiddlewares` method allows you to add one or more middleware functions to the FastSchema Application.
 
 ```go
-app.AddMiddlewares(func(c Context) error {
-  return nil
+app.AddMiddlewares(func(c fs.Context) error {
+  return c.Next()
 })
 ```
 
-### OnPreResolve, OnPostResolve, OnPostDBGet
+### OnPreResolve, OnPostResolve, OnPostDBQuery
 
 These methods allow you to add hooks to the FastSchema Application.
 

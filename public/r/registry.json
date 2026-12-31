@@ -732,6 +732,11 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fsmedia/file-image.tsx",
+          "target": "components/fsui/fsmedia/file-image.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fsmedia/file-list.tsx",
           "target": "components/fsui/fsmedia/file-list.tsx",
           "type": "registry:ui"
@@ -772,6 +777,11 @@
           "type": "registry:hook"
         },
         {
+          "path": "src/fsmedia/hooks/use-private-disks.ts",
+          "target": "components/fsui/fsmedia/hooks/use-private-disks.ts",
+          "type": "registry:hook"
+        },
+        {
           "path": "src/fsmedia/index.tsx",
           "target": "components/fsui/fsmedia/index.tsx",
           "type": "registry:ui"
@@ -789,6 +799,26 @@
         {
           "path": "src/fsmedia/pagination.tsx",
           "target": "components/fsui/fsmedia/pagination.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fsmedia/private-file-links.tsx",
+          "target": "components/fsui/fsmedia/private-file-links.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fsmedia/private-mark.tsx",
+          "target": "components/fsui/fsmedia/private-mark.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fsmedia/thumbnails.ts",
+          "target": "components/fsui/fsmedia/thumbnails.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/fsmedia/upload-disk-select.tsx",
+          "target": "components/fsui/fsmedia/upload-disk-select.tsx",
           "type": "registry:ui"
         }
       ],
@@ -933,8 +963,18 @@
           "type": "registry:lib"
         },
         {
+          "path": "src/fspage-content-form/fields-v2/text-value.ts",
+          "target": "components/fsui/fspage-content-form/fields-v2/text-value.ts",
+          "type": "registry:lib"
+        },
+        {
           "path": "src/fspage-content-form/fields-v2/validation.ts",
           "target": "components/fsui/fspage-content-form/fields-v2/validation.ts",
+          "type": "registry:lib"
+        },
+        {
+          "path": "src/fspage-content-form/focus-invalid.ts",
+          "target": "components/fsui/fspage-content-form/focus-invalid.ts",
           "type": "registry:lib"
         },
         {
@@ -946,6 +986,11 @@
           "path": "src/fspage-content-form/index.tsx",
           "target": "components/fsui/fspage-content-form/index.tsx",
           "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-form/refused-values.ts",
+          "target": "components/fsui/fspage-content-form/refused-values.ts",
+          "type": "registry:lib"
         },
         {
           "path": "src/fspage-content-form/types.ts",
@@ -971,6 +1016,16 @@
           "path": "src/fspage-content-form/use-publish-form-actions.ts",
           "target": "components/fsui/fspage-content-form/use-publish-form-actions.ts",
           "type": "registry:hook"
+        },
+        {
+          "path": "src/fspage-content-form/version-changes.tsx",
+          "target": "components/fsui/fspage-content-form/version-changes.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-content-form/version-conflict-dialog.tsx",
+          "target": "components/fsui/fspage-content-form/version-conflict-dialog.tsx",
+          "type": "registry:ui"
         },
         {
           "path": "src/fspage-content-form/zone.tsx",
@@ -1003,6 +1058,7 @@
         "button",
         "calendar",
         "checkbox",
+        "dialog",
         "field",
         "input",
         "input-group",
@@ -1103,6 +1159,7 @@
         "@fastschema/fscommon",
         "@fastschema/fsfilter",
         "@fastschema/fslayout",
+        "@fastschema/fsmedia",
         "@fastschema/fstable",
         "badge",
         "button",
@@ -1556,6 +1613,11 @@
           "type": "registry:ui"
         },
         {
+          "path": "src/fspage-schema-edit/field/validation.tsx",
+          "target": "components/fsui/fspage-schema-edit/field/validation.tsx",
+          "type": "registry:ui"
+        },
+        {
           "path": "src/fspage-schema-edit/field-type-groups.ts",
           "target": "components/fsui/fspage-schema-edit/field-type-groups.ts",
           "type": "registry:lib"
@@ -1603,6 +1665,11 @@
         {
           "path": "src/fspage-schema-edit/store.tsx",
           "target": "components/fsui/fspage-schema-edit/store.tsx",
+          "type": "registry:ui"
+        },
+        {
+          "path": "src/fspage-schema-edit/versions-setting.tsx",
+          "target": "components/fsui/fspage-schema-edit/versions-setting.tsx",
           "type": "registry:ui"
         },
         {

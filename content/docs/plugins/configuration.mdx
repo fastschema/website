@@ -60,6 +60,8 @@ export interface FsAppConfig {
 
   AddSchemas(...schemas: SchemaRawData[]): void;
 
+  AddJob(options: FsJobOptions): void;
+
   OnPreResolve(...hooks: _FsResolveHook[]): void;
   OnPostResolve(...hooks: _FsResolveHook[]): void;
 
@@ -94,6 +96,8 @@ const Config = config => {
 ```
 
 While the most [configuration properties](/docs/framework/application#configuration) can be modified, some properties are specific to the Go runtime and cannot be changed.
+
+A plugin can also not change `plugin_config` and `outbound_config`, which decide what plugins can use outside of the app. `Set` throws an error for them. Only the operator sets them, with [environment variables](/docs/configuration#application) or in the Go code of the app. With [`APP_PLUGIN_RESTRICT_FILES`](/docs/plugins#access-to-files), the same applies to `dir`, `storage_config`, `db_config` and `logger_config`.
 
 For more information on the FastSchema configuration object, refer to the [Typescript definition](https://github.com/fastschema/fastschema/tree/master/plugins/js/)
 
@@ -152,6 +156,11 @@ export interface SchemaRawData {
   disable_timestamp?: boolean;
   is_system_schema?: boolean;
   is_junction_schema?: boolean;
+  versions?: {
+    keep?: number;
+    exclude?: string[];
+    keys?: Record<string, string>;
+  };
 }
 
 export interface Field {
@@ -172,11 +181,32 @@ export interface Field {
   db?: FieldDB | null;
   enums?: FieldEnum[];
   relation?: FieldRelation;
+  validation?: FieldValidation;
+}
+
+export interface FieldValidation {
+  min_length?: number;
+  max_length?: number;
+  min?: number;
+  max?: number;
+  pattern?: string;
+  not_empty?: boolean;
+  message?: string;
 }
 ```
 
 </Tab>
 </Tabs>
+
+## Add Jobs
+
+A [job](/docs/plugins/jobs) is a function that runs on a schedule:
+
+```js title="plugin.js"
+const Config = config => {
+  config.AddJob({ name: 'delete-drafts', schedule: '30 3 * * *', run: deleteDrafts });
+}
+```
 
 ## Add Hooks
 

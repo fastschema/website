@@ -17,6 +17,7 @@ A Schema is a JSON object that includes the following fields:
 - `namespace` (\*): The namespace of the schema. This is used to create database tables and API endpoints.
 - `label_field` (\*): The field that will be used as the label for items in the CMS. This is typically a human-readable field like a title or name.
 - `disable_timestamp`: A boolean value that determines whether the schema should include timestamp fields like `created_at` and `updated_at`.
+- `versions`: Turns the history of the records on, see [Versions](/docs/backend/versions).
 - `is_system_schema`: A boolean value that determines whether the schema is a system schema. A System schema is a schema that come built-in with the CMS or a schema that was created from a Go struct. A system schema can only be extended and cannot be deleted.
 - `db`: The database configuration for the schema. Currently, it support adding indexes and unique constraints to the schema.
 - `fields` (\*): An array of field objects that define the fields that will be stored for each item in the CMS.
@@ -84,6 +85,16 @@ A boolean value that determines whether the field can store multiple values. Cur
 <Accordion title="size">
 
 The size of the field. This is used to determine the maximum length of the field and is used to define the size of the field in the database.
+
+It is up to the database what happens to a longer value: MySQL refuses it, SQLite and PostgreSQL store it. Use the rule `max_length` of [validation](#validation-rules) for a limit that is the same everywhere.
+
+</Accordion>
+</Accordions>
+
+<Accordions type="single">
+<Accordion title="validation">
+
+The rules for the values of the field, such as `{"max_length": 80}`. See [Validation rules](#validation-rules).
 
 </Accordion>
 </Accordions>
@@ -241,6 +252,202 @@ The getter [expression](https://github.com/expr-lang/expr) for the field. It is 
 </Accordion>
 </Accordions>
 
+## Whole numbers
+
+A field with an integer type, such as `int`, `int64` or `uint8`, only accepts whole numbers. A create or an update with another number fails with the status `400`, and nothing is saved:
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Views must be a whole number",
+    "data": {
+      "fields": [
+        {
+          "field": "views",
+          "rule": "type",
+          "message": "Views must be a whole number",
+          "params": { "type": "integer" }
+        }
+      ]
+    }
+  }
+}
+```
+
+- `2.0` is a whole number, and so is the text `"12"`. `1.5` and `"1.5"` are refused.
+- A number outside of the range of 64 bits is refused. The message has the range of the field. The largest value of a `uint` field is 9223372036854775807 on all databases. A `uint64` field can hold up to 18446744073709551615 on MySQL and MariaDB.
+- A number with a fraction or an exponent that is too large to keep all of its digits is refused. Write such a number with its digits only.
+- `null` is accepted if the field is optional. An empty text is no number: SQLite, PostgreSQL and MySQL in its default mode refuse it.
+- This applies to all databases, to plain values, `$set` and `$add`, and to creates and updates by the API, plugins and Go code.
+
+### Correct old values on SQLite
+
+SQLite can store a number with a fraction or a text in an integer column. If a record from an older version has such a value, lists of its schema fail. Correct the values with SQL. **Make a backup first**, and stop the app. This example is for the field `views` in the table `posts`; repeat it for each integer field:
+
+```sql
+SELECT id, views FROM posts WHERE typeof(views) NOT IN ('integer', 'null');
+UPDATE posts SET views = CAST(views AS INTEGER) WHERE typeof(views) IN ('real', 'text');
+```
+
+`CAST` cuts the fraction, so `1.5` becomes `1`. A text that does not start with a number becomes `0`. For an optional field, you can set such texts to `NULL` instead:
+
+```sql
+UPDATE posts SET views = NULL WHERE typeof(views) = 'text';
+```
+
+Fields with the types `bool`, `float32`, `float64`, `uuid` and `time` can also have such old values. In the statements below, replace the table `posts` and the field `value`. Run each condition with `SELECT id, value FROM posts WHERE ...` first and look at the values. A field that is not optional needs a value of your choice instead of `NULL`.
+
+A `bool` field. A number other than `0` and `1` becomes `true`, and a text without a meaning becomes `NULL`:
+
+```sql
+UPDATE posts SET value = value <> 0 WHERE typeof(value) = 'real' OR (typeof(value) = 'integer' AND value NOT IN (0, 1));
+UPDATE posts SET value = NULL WHERE typeof(value) IN ('text', 'blob') AND CAST(value AS TEXT) NOT IN
+  ('0', '1', 't', 'T', 'true', 'True', 'TRUE', 'f', 'F', 'false', 'False', 'FALSE');
+```
+
+A `float32` or `float64` field. For `float32`, use the number `3.4028235677973362e38`:
+
+```sql
+UPDATE posts SET value = NULL WHERE typeof(value) IN ('text', 'blob') OR abs(value) > 1.7976931348623157e308;
+```
+
+A `uuid` field:
+
+```sql
+UPDATE posts SET value = NULL WHERE typeof(value) IN ('integer', 'real')
+  OR (typeof(value) = 'blob' AND length(value) NOT IN (0, 16, 32, 36, 38, 45))
+  OR (typeof(value) = 'text' AND value <> '' AND (
+    replace(replace(replace(replace(lower(value), 'urn:uuid:', ''), '{', ''), '}', ''), '-', '') GLOB '*[^0-9a-f]*'
+    OR length(replace(replace(replace(replace(lower(value), 'urn:uuid:', ''), '{', ''), '}', ''), '-', '')) <> 32
+    OR (length(value) <> 32
+      AND value NOT LIKE '________-____-____-____-____________'
+      AND value NOT LIKE '{________-____-____-____-____________}'
+      AND value NOT LIKE 'urn:uuid:________-____-____-____-____________')));
+```
+
+A `time` field:
+
+```sql
+UPDATE posts SET value = NULL WHERE typeof(value) = 'blob'
+  OR (typeof(value) = 'text' AND (datetime(value) IS NULL OR value NOT GLOB '[0-9]*'
+    OR (value LIKE '____-__-__%' AND date(substr(value, 1, 10), '+0 days') <> substr(value, 1, 10))))
+  OR (typeof(value) IN ('integer', 'real') AND (value < -62167219200 OR (value >= 0 AND value < 1721059.5)));
+```
+
+## Other types
+
+A value that the app cannot read again as the type of its field, or cannot write as JSON, fails with the status `400` and the code `VALIDATION_FAILED`, and nothing is saved:
+
+| Field type | The value |
+|------------|-----------|
+| `bool` | is `true` or `false`. With SQLite, MySQL and MariaDB, `1` and `0` are also accepted |
+| `float32` | is a number from `-3.4028235e+38` to `3.4028235e+38` |
+| `float64` | is a number from `-1.7976931348623157e+308` to `1.7976931348623157e+308` |
+| `uuid` | is a UUID, such as `550e8400-e29b-41d4-a716-446655440000` |
+
+- `Infinity` and `NaN` are no numbers in JSON, so a field cannot have them.
+- This also applies to the ID of a record, to the IDs of related records, and to the sum of `$add`. The amount for a `float32` field must be in its range, too. If a sum is too large, only MySQL and MariaDB report its field. With SQLite and PostgreSQL, the error has all fields of the `$add` that can have caused it.
+- Some databases accept more formats, such as the text `"1.5"` for a number. Use the values of the table: they work with all databases.
+
+### Default values
+
+The `default` of a field follows the same rules. If new records could not be read with the default, creating the schema fails with the status `400`, and the error has the code `field.default_invalid` and the name of the field. Which defaults work depends on the database: SQLite does not round `1.5` for an integer field, but the others do.
+
+A schema that already has such a default still loads, and the app logs a warning at the start. An import accepts it with the same warning, so you can import the schemas of an existing app. You can also change the other fields of the schema. Only a new or changed default is checked when you update a schema.
+
+## Times
+
+A field with the type `time` only accepts a time or `null`. Write a time in the format of RFC 3339, such as `2026-01-31T12:00:00Z` or `2026-01-31T19:00:00+07:00`. This works on all databases. The other formats that are accepted depend on the database. A time without a time zone is in UTC, but PostgreSQL uses the time zone of the database session.
+
+SQLite has no type of its own for times, so FastSchema checks the values there. A value that is no time, or a time with a year outside of 0 to 9999 in UTC, fails with the status `400` and the code `VALIDATION_FAILED`, and nothing is saved. The other databases check the values on their own. PostgreSQL also knows `infinity` and years outside of 0 to 9999, which fail in the same way. There, the year is the one in the time zone of the server. The check only knows RFC 3339 and the usual formats of SQL, so use one of these, with a time zone.
+
+## Validation rules
+
+The `validation` property of a field has rules for its values. A create or an update with a value that breaks a rule fails, and nothing is saved.
+
+```json
+{
+  "type": "string",
+  "name": "slug",
+  "label": "Slug",
+  "validation": {
+    "min_length": 3,
+    "max_length": 80,
+    "pattern": "^[a-z0-9-]+$",
+    "message": "Use small letters, numbers and hyphens"
+  }
+}
+```
+
+All rules are optional:
+
+| Rule | Field types | The value |
+|------|-------------|-----------|
+| `min_length` | `string`, `text` | has at least this number of characters |
+| `max_length` | `string`, `text` | has at most this number of characters |
+| `pattern` | `string`, `text` | has a match of this [RE2](https://github.com/google/re2/wiki/Syntax) expression |
+| `not_empty` | `string`, `text` | is not empty and not only white space |
+| `min` | integers and floats | is not less than this number |
+| `max` | integers and floats | is not greater than this number |
+
+`message` replaces the error message of the pattern.
+
+- Lengths are numbers of Unicode characters, not bytes. An emoji can have more than one character.
+- A pattern can match any part of the value. Start it with `^` and end it with `$` to check the whole value. It can have up to 1000 bytes.
+- `null` breaks no rule. Whether a field can be `null` is decided by `optional`.
+- A `string` field that is not optional accepts an empty text. Use `not_empty` to refuse it.
+- The value of a rich text field is HTML, so its tags count for the length.
+- A field with rules only accepts values that the rules can check: a number for a number field, a text for a text field.
+- The `default` of a field has to follow its rules too. Otherwise the schema is refused, because the database would give this value to new records. Write the default of a text field as a text: `"1000000"`, not `1000000`. The default of a field with a `setter` is not checked, because the database stores it without the `setter`.
+
+### When rules are checked
+
+The rules are checked each time a record is saved: by the content API, by the endpoints for users and roles, by plugins and by Go code that uses the models or the query builder. They are checked after the `PreDBCreate` and `PreDBUpdate` hooks, and they apply to the given value, not to the result of a `setter`. So the rules of a password are for the password and not for its hash.
+
+These values are not checked:
+
+- records that already exist. New rules change neither the table nor its records. An old record that breaks a rule can still be updated, as long as the update does not contain this field.
+- fields that a create or an update does not contain, and values that a `setter` creates.
+- raw SQL, and [`$expr`](/docs/framework/database/mutation) in the code of your application. An update with `$expr` and `$add` for the same field fails if the field has rules.
+
+The API cannot change the rules of a [system field](#field), such as `email` of the schema `user`. It answers with the status `400`. Add the field with its rules to the schema file instead. Repeat its `unique`, `optional`, `sortable`, `filterable`, `immutable` and `multiple` there: the file replaces them also if they are missing.
+
+A browser rounds integers beyond 9007199254740991, so a schema with such a `min` or `max` for an integer field cannot be saved in the dashboard. Change it in the schema file or with the API. Float fields do not have this limit.
+
+Mistakes in the rules, such as a `min` that is greater than `max` or a rule with an unknown name, are [errors of the schema](/docs/error-codes#field--field-level-errors). The API refuses the schema with the status `422`. If the mistake is in a schema file, the application does not start and the error names the schema and the field.
+
+### Errors
+
+The answer has the status `422` and lists all broken rules. It does not contain the refused values.
+
+```json
+{
+  "error": {
+    "code": "VALIDATION_FAILED",
+    "message": "Title must have at most 80 characters; Price must be at least 0",
+    "data": {
+      "fields": [
+        {
+          "field": "title",
+          "rule": "max_length",
+          "message": "Title must have at most 80 characters",
+          "params": { "max_length": 80 }
+        },
+        {
+          "field": "price",
+          "rule": "min",
+          "message": "Price must be at least 0",
+          "params": { "min": 0 }
+        }
+      ]
+    }
+  }
+}
+```
+
+`rule` is the name of a rule in the table above, or `type` for a value that the rules cannot check.
+
 ## Resource
 
 In FastSchema, a Resource is a component that processes user requests and returns responses. It functions similarly to a controller in the MVC pattern or a resolver in GraphQL.
@@ -250,6 +457,8 @@ Resources can be grouped, which is useful for organizing related endpoints. For 
 Each Resource must have a handler, a function that processes the user request and returns the response.
 
 When defining a Resource, you can specify the input data that it expects and the output data that it returns. This is useful for documenting the API and for validating the input and output data.
+
+If a path exists, but not for the HTTP method of the request, the answer has the status `405`. Its header `Allow` has the methods of the path. An unknown path returns `404`.
 
 Client requests don't go directly to the Resource. Instead, they are routed by a resolver, which directs the request to the appropriate Resource. Currently, FastSchema uses a RestfulResolver, which routes requests based on the HTTP method and path. In the future, additional resolvers, such as a GraphQL resolver, may be introduced.
 

@@ -69,6 +69,170 @@ APP_TRUSTED_PROXIES=10.0.0.0/8
 
 Only list addresses of your own proxies. Clients could fake their IP otherwise.
 
+## Health checks
+
+Two addresses tell a load balancer or an orchestrator how the app is doing:
+
+| Address | `200` | `503` |
+| --- | --- | --- |
+| `/health/live` | The process answers. The database is never used. | - |
+| `/health/ready` | The app can serve requests, and the database answers. | The database does not answer within 2 seconds, or the app shuts down. |
+
+They answer to `GET` and `HEAD`, need no login and do not depend on the permissions of roles:
+
+```json
+{"status":"ok"}
+```
+
+With status `503`, the body is `{"status":"unavailable"}`. The answer never contains the reason, which is written to the [log](/docs/framework/logging). Successful checks are not logged.
+
+Restart the app if `/health/live` fails, and only stop sending requests to it if `/health/ready` fails. A restart does not help if the database is down.
+
+All checks that arrive within a second share one query, so they do not use up the connections to the database. Set the timeout of your checks to more than 2 seconds.
+
+<Callout type="info" title="Own routes at these addresses">
+
+A resource, a plugin or a public file of your app at one of these addresses is used instead. This includes resources with a wildcard such as `/*`, and a single-page application that you serve at `/`: it can answer with status `200` for any path, so check that the body is the one above.
+
+</Callout>
+
+<Callout type="warn" title="Middlewares of your app">
+
+[Middlewares](/docs/framework/application#addmiddlewares) run before the health checks. One that rejects guests also rejects the checks. With the example for Kubernetes, the container is then restarted again and again. A token does not help, because it is ignored at these addresses if your app has nothing of its own there. A middleware that reads the database makes `/health/live` depend on it.
+
+Such a middleware has to skip both addresses:
+
+```go
+app.AddMiddlewares(func(c fs.Context) error {
+	if request, ok := c.(interface{ Path() string }); ok {
+		switch request.Path() {
+		case "/health/live", "/health/ready":
+			return c.Next()
+		}
+	}
+
+	// ...
+	return c.Next()
+})
+```
+
+</Callout>
+
+### Docker
+
+The image has no `HEALTHCHECK`, because it does not know the port of your app and what has to happen if a check fails. It contains `wget`, so you can add a check when you start the container:
+
+```sh
+docker run -d -p 8000:8000 -v ./data:/fastschema/data \
+  --health-cmd 'wget -q -O /dev/null "http://127.0.0.1:${APP_PORT:-8000}/health/live" || exit 1' \
+  --health-interval 30s --health-timeout 5s --health-start-period 60s \
+  ghcr.io/fastschema/fastschema:latest
+```
+
+Or add it to an image of your own:
+
+```dockerfile title="Dockerfile"
+FROM ghcr.io/fastschema/fastschema:latest
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \
+  CMD wget -q -O /dev/null "http://127.0.0.1:${APP_PORT:-8000}/health/live" || exit 1
+```
+
+Before you add a check:
+
+- It only knows an `APP_PORT` that is a variable of the container. If the port is set in `data/.env` or in the Go code of your app, write the port into the check. Otherwise the container becomes unhealthy although the app works.
+- Set the start period to more than the time that your migrations need.
+- Docker only shows the state of an unhealthy container and does not restart it. Docker Swarm replaces it, so use `/health/live` there: `/health/ready` also fails if the database is down, and a new container does not help then.
+
+### Docker Compose
+
+Services that need the app can wait until it is ready:
+
+```yaml title="compose.yaml"
+services:
+  fastschema:
+    image: ghcr.io/fastschema/fastschema:latest
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/fastschema/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  web:
+    image: nginx:alpine
+    depends_on:
+      fastschema:
+        condition: service_healthy
+```
+
+Change the port in the check if you set `APP_PORT`, `data/.env` or the Go code of your app to another one. The limits of the section above also apply here.
+
+### Kubernetes
+
+The app migrates the database before it accepts connections. The startup probe gives it 5 minutes for that:
+
+```yaml title="deployment.yaml"
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fastschema
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fastschema
+  template:
+    metadata:
+      labels:
+        app: fastschema
+    spec:
+      containers:
+        - name: fastschema
+          image: ghcr.io/fastschema/fastschema:latest
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: fastschema # APP_KEY, DB_DRIVER, DB_HOST, ...
+          volumeMounts:
+            - name: data
+              mountPath: /fastschema/data
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "5"]
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: fastschema-data
+```
+
+The app does not accept new connections as soon as it is told to stop. The `preStop` hook delays that until Kubernetes sends no more requests to it. `terminationGracePeriodSeconds`, 30 by default, must be longer than this delay and `APP_SHUTDOWN_TIMEOUT` together.
+
 ## Backups
 
 Back up the database and the directory `data`. It contains the schemas, the uploaded files and `.env` with the `APP_KEY`.

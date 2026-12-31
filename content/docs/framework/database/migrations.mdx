@@ -50,6 +50,64 @@ For changes that the schemas cannot describe, `./fastschema migration create --n
 
 ## Changes made by hand
 
+If your own SQL gives a table another name, also change it for the [versions of its records](/docs/backend/versions): `UPDATE _content_versions SET table_name = 'articles' WHERE table_name = 'posts'`. The migrations that FastSchema writes do this themselves.
+
 Migrations keep the indexes, foreign keys, checks and column types that you changed by hand, and log them. Set `DB_MIGRATION_DROP_UNMANAGED=true` to change the tables back to the schemas.
 
-Columns of removed fields are never dropped, so their data is not lost.
+## Long names
+
+PostgreSQL has a limit of 63 bytes for the names of tables and columns. Some letters have more than one byte: `ồ` has 3. If a schema is created, imported or changed, a new name that is longer is refused with the status 400. This is also the case for names that are generated:
+
+- the column of a relation, such as `category_id`
+- the junction table of a many-to-many relation and its columns
+- the index of a unique field, such as `posts_slug_key` for the field `slug` in the table `posts`
+
+If an app already has a longer name from a schema file, PostgreSQL has cut it. FastSchema finds the table, the column or the index with the name that PostgreSQL stores, and you can change the schemas as before. Two limits remain:
+
+- A field with such a name shows no content. Rename it to a shorter one, and the content is there.
+- Two names must not be the same after the cut. The app does not start then, and the error has both names. This is always the case for a unique field in a table with a name of 63 bytes or more, because its index would get the name of the table. Use a shorter `namespace` or field name in the schema file.
+
+## Removed fields
+
+The column of a removed field is never dropped, so its content is not lost. It becomes nullable, because new records do not have the field anymore.
+
+- A new field with the same name gets the column again, with its content.
+- If another field is renamed to this name, the old column first gets another one, such as `body_old_1`. The log names both.
+
+Fields that were removed with version 0.19 or older are an exception, because these versions did not record their columns. If another field is renamed to the name of such a field, its column is not renamed. You see this right after the change: the renamed field shows the content of the removed one, and the table still has the column with the old name. To avoid it, add the removed field again without "required" and remove it before the rename. To correct it afterwards, for example if `summary` was renamed to `body`:
+
+1. Rename `body` to another name, such as `body_removed`.
+2. Add the field `summary` again. It gets its column with the content.
+3. Rename `summary` to `body`. You can then remove `body_removed`.
+
+These changes are done if you remove or rename a field with the dashboard or the API. If you edit the schema files, a required field leaves a column that is still `NOT NULL`. This is also the case for required fields that were removed with version 0.19 or older. Creating a record then fails with an error that names a column without a field:
+
+| Database | Error |
+| --- | --- |
+| SQLite | `NOT NULL constraint failed: posts.body` |
+| PostgreSQL | `null value in column "body" of relation "posts" violates not-null constraint` |
+| MySQL, MariaDB | `Field 'body' doesn't have a default value` |
+
+To correct it, add the field again without "required" and remove it in the dashboard, or change the column with SQL. With `DB_MIGRATION_MODE=manual`, add the statement to the generated file:
+
+```sql
+-- PostgreSQL
+ALTER TABLE posts ALTER COLUMN body DROP NOT NULL;
+
+-- MySQL and MariaDB, with the type that the column has
+ALTER TABLE posts MODIFY COLUMN body varchar(255) NULL;
+
+-- SQLite, which needs another column for the content
+ALTER TABLE posts ADD COLUMN body_old_1 varchar;
+UPDATE posts SET body_old_1 = body;
+ALTER TABLE posts DROP COLUMN body;
+```
+
+## Requests that are sent again
+
+A change of a schema that is sent again after a success changes nothing. If it is sent again after a failure, it does what is still missing. A column that has its new name already is not renamed again and keeps its content, also if you renamed it by hand. There are two exceptions if you write requests with `rename_fields` yourself:
+
+- Two fields exchange their names: the second request exchanges them back.
+- One request removes a field, renames another one to its name, and adds a new field with the old name of the other one. It looks like a request that is sent again, so nothing is renamed. Send two requests instead: first remove and rename, then add the new field.
+
+A request that renames a relation is different. If the relation has its new name already, the answer has the status 400 and nothing is changed. Load the schema again before you change more.
