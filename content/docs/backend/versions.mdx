@@ -307,6 +307,8 @@ The check also works with several instances of the app. It finds every change th
 
 `DELETE /api/content/{schema}/{id}` can have the version too. The routes that change or delete many records with a filter refuse it with the status `400`, because they cannot check it. An empty `base_version` is refused as well.
 
+On MySQL and MariaDB, the status `409` is also possible without `base_version`: if transactions of plugins, hooks or your Go code change several records of a schema with versions at the same time, the database can end one of them. Nothing of it is saved. Run the transaction again.
+
 The Admin Panel sends the version with every update and delete of an open record, also if you attach or detach a related record or a file.
 
 For a program in a browser on another origin, use `base_version`. `If-Match` is not one of the default [CORS_ALLOWED_HEADERS](/docs/configuration#cors).
