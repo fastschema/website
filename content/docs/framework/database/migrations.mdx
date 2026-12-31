@@ -62,7 +62,10 @@ PostgreSQL has a limit of 63 bytes for the names of tables and columns. Some let
 - the junction table of a many-to-many relation and its columns
 - the index of a unique field, such as `posts_slug_key` for the field `slug` in the table `posts`
 
-If an app already has a longer name, for example from a schema file, PostgreSQL has cut it, and the next migration fails with an error such as `column "..." of relation "posts" already exists`. Rename the field or the namespace to a shorter one before other changes. If the app does not start anymore, use the name from the error in the schema file.
+If an app already has a longer name from a schema file, PostgreSQL has cut it. FastSchema finds the table, the column or the index with the name that PostgreSQL stores, and you can change the schemas as before. Two limits remain:
+
+- A field with such a name shows no content. Rename it to a shorter one, and the content is there.
+- Two names must not be the same after the cut. The app does not start then, and the error has both names. This is always the case for a unique field in a table with a name of 63 bytes or more, because its index would get the name of the table. Use a shorter `namespace` or field name in the schema file.
 
 ## Removed fields
 
@@ -106,3 +109,5 @@ A change of a schema that is sent again after a success changes nothing. If it i
 
 - Two fields exchange their names: the second request exchanges them back.
 - One request removes a field, renames another one to its name, and adds a new field with the old name of the other one. It looks like a request that is sent again, so nothing is renamed. Send two requests instead: first remove and rename, then add the new field.
+
+A request that renames a relation is different. If the relation has its new name already, the answer has the status 400 and nothing is changed. Load the schema again before you change more.

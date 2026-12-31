@@ -26,14 +26,12 @@ Open the schema in the Admin Panel and turn on **Versions**, or add `versions` t
 
 A [getter](/docs/concepts#field) that depends on an excluded field gets the value that this field has today, also for an older version. It can then show a value that it had to hide at that time. So do not exclude a field that a getter depends on. The same can happen after such a field was renamed, removed or got another type.
 
-That is why only root users can do the following if a schema with versions has a field with a getter:
+That is why only root users can do the following if a schema has a field with a getter:
 
-- Rename or remove a field that versions store, or change its type.
-- Give the name of such a field to another one.
-- Add such a field to `exclude`.
-- Rename, remove or change a relation that versions store, also from the schema on its other side. This includes deleting the other schema.
+- Turn versions on.
+- Add a field that versions store to `exclude`.
 
-Turning versions on for a schema with a getter needs a root role too. Other users with the permission for schemas can still add fields, change labels, `keep` and the fields that are in `exclude` already, and turn versions off. The server does not know which fields a getter reads, so this applies to all fields that versions store.
+Other users with the permission for schemas can still change `keep`, remove fields from `exclude` and turn versions off. With or without versions, only root users can rename or remove the fields of such a schema, or change their type, their relation or settings that can change stored values, see [Access control](/docs/backend/access-control#limits-for-users-without-a-root-role).
 
 The server also stores `keys` there after a field got another name, see [Fields with another name](#fields-with-another-name). Do not remove them.
 
@@ -120,7 +118,7 @@ If somebody else saves the record while you edit it, the Admin Panel does not ov
 | Restore a version, also with `dry_run` | `api.content.{schema}.restore`, `api.content.{schema}.detail` and `api.content.{schema}.update` |
 | Delete the versions of a record | A root role |
 | Turn versions on, if a field of the schema has a [getter](/docs/concepts#field) | A root role and `api.schema.update` |
-| Rename, remove, exclude or change the type of a field that versions store, if a field of the schema has a getter | A root role and `api.schema.update` |
+| Exclude a field that versions store, if a field of the schema has a getter | A root role and `api.schema.update` |
 | Create or import a schema with `versions.keys`, if its table has versions already | A root role and `api.schema.create` or `api.schema.import` |
 
 <Callout type="warn" title="Existing roles">
