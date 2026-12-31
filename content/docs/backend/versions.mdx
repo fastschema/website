@@ -31,7 +31,7 @@ That is why only root users can do the following if a schema has a field with a 
 - Turn versions on.
 - Add a field that versions store to `exclude`.
 
-Other users with the permission for schemas can still change `keep`, remove fields from `exclude` and turn versions off. With or without versions, only root users can rename, remove or change the fields of such a schema, see [Access control](/docs/backend/access-control#limits-for-users-without-a-root-role).
+Other users with the permission for schemas can still change `keep`, remove fields from `exclude` and turn versions off. With or without versions, only root users can rename or remove the fields of such a schema, or change their type, their relation or settings that can change stored values, see [Access control](/docs/backend/access-control#limits-for-users-without-a-root-role).
 
 The server also stores `keys` there after a field got another name, see [Fields with another name](#fields-with-another-name). Do not remove them.
 
