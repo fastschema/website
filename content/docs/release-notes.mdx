@@ -3,6 +3,103 @@ title: "Release Notes"
 description: "For older releases, see GitHub Releases."
 ---
 
+## v0.20.0 - January 2027
+
+Make a backup of your database and read "Before you upgrade" first. All new features that change what the server does are off by default.
+
+### Before you upgrade
+
+- **Manual migrations:** with `DB_MIGRATION_MODE=manual`, there are new system tables. Generate and apply the migration before you use the features.
+- **Reserved names:** the schemas `_api_key`, `_webhook`, `_webhook_delivery`, `_plugin_job`, `_auth_issuer`, `_content_version`, `_schema_version` and `_backup` and their tables belong to FastSchema now. An app with an own schema or table of such a name does not start: rename it before the upgrade.
+- **Plugins with an async `Init`:** the app now waits for it, at most 60 seconds, and an error in it stops the start. Before, the code after the first `await` did not run.
+- **Size of requests:** `MAX_REQUEST_BODY_SIZE`, 4 MB by default, now also counts for apps that are served with `HTTPAdaptor`. A larger request gets `413`.
+- **`$set`** runs the setter of the field and the same checks as a plain value. If your app changes a value itself before it uses `$set`, for example hashes a password, remove that step.
+- **Values are checked:** a value that cannot be read again as the type of its field gets `400` with the name of the field, for example a fraction in an integer field, `NaN`, or a year outside of 0 to 9999. `$add` is refused for `time` and `uuid` fields. Old values on SQLite can need a correction, see "Correct old values on SQLite" in [Concepts](/docs/concepts).
+- **Default roles** keep their names and flags. They cannot be deleted or renamed, and `Guest` and `User` cannot get `root`. A new role needs a name.
+- **Schemas with a getter:** a getter can use the other fields of a record. So only root users can rename or remove fields in a schema that has a field with a getter, change their type or relation, or change settings that can change stored values, for example make an optional field required. Relations to `user` and the other schemas of FastSchema are not concerned.
+
+### New
+
+- **Schemas in the database:** with `SCHEMA_STORE=database`, the schemas are stored together with the content. An app without a permanent disk keeps them. `fastschema schema status`, `export` and `import` compare and move schemas. The default is still files. Several instances with one database are not supported yet.
+- **History of content:** turn on versions for a schema to keep the last 30 states of each record, compare them and restore one, completely or field by field. If two people edit the same record, the second one is asked before anything is overwritten. Roles with all permissions for a schema can also read and restore its versions. Turning versions off ends the history. On MySQL and MariaDB, transactions of plugins, hooks or Go code that change several records of such a schema at the same time can conflict: nothing is saved then, and the answer is `409`. Try it again.
+- **Backups:** root users can make an encrypted backup of the database in the dashboard and download it, with `BACKUP_ENABLED=true`. `fastschema backup` creates, verifies and restores backups, also into another kind of database. The content of uploaded files is not in a backup, and a lost passphrase cannot be recovered.
+- **Webhooks:** a signed request to another program when a record is created, updated or deleted, with retries for about a day and a list of all deliveries. Turn them on with `WEBHOOK_ENABLED=true`.
+- **API keys** for programs, with their own roles and an expiry date. Root users manage them in the dashboard. `AUTH_API_KEY_DISABLED=true` turns them off.
+- **MCP server:** with `MCP_ENABLED=true`, AI clients can read and change content with an API key, with the same permissions and rules as in the REST API.
+- **OpenID Connect:** login with Keycloak, Okta, Microsoft Entra ID and other providers.
+- **Validation rules** for fields: `min_length`, `max_length`, `min`, `max`, `pattern` and `not_empty`. A request that breaks rules gets `422` with all fields to correct.
+- **Private files:** a disk with `"private": true` only gives signed links that work for 10 minutes.
+- **Thumbnails:** small versions of images in the sizes that you name in `STORAGE`.
+- **Plugins** can call APIs with `fetch`, send mails, read secrets and run jobs on a schedule. APIs, mails and secrets need your permission in the configuration. `APP_PLUGIN_RESTRICT_FILES=true` lets plugins only read the files in their own directory. Many calls at once need less memory.
+- **Health endpoints:** `GET /health/live` and `GET /health/ready`.
+- **SDK:** `apiKey`, `apiKeys()`, `webhooks()`, `backups()`, versions, private uploads and links to thumbnails.
+
+### Changed
+
+- A method that a path does not have gets `405` with the header `Allow`, instead of `500`.
+- If a function of a plugin fails, the answer has its message, without the file and the stack. They are in the log.
+- Renames that are not possible are refused before anything is changed. A request that renames a relation again gets `400`: load the schema again. To rename a relation and make it many-to-many, send two requests.
+- New names of more than 63 bytes are refused on PostgreSQL.
+- `is_junction_schema` in requests to the schema API is ignored.
+- An empty default in the schema editor is no default, except for text fields.
+
+### Fixed
+
+- Schemas: two fields can exchange their names, or one can take the name of a renamed or removed field, and keep their content. Content that stayed behind in an earlier change is still in the database, in the column with the old name.
+- Schemas: after a required field was removed, no record could be created.
+- Relations: the content stays with a relation that is renamed from the schema at its other side. If this has happened in your app before, both columns are still in the database, for example `label_id` and `mark_id`: copy the content with SQL.
+- Relations: a many-to-many relation of a schema with itself can be renamed on both sides.
+- PostgreSQL: apps with names of more than 63 bytes in their schema files start again. If two names are the same after PostgreSQL has cut them, the app does not start, and the error names both.
+- `$add` is exact for large integers, and a sum that is too large gets `400`.
+- A role with permissions can be deleted.
+- The OpenAPI document has all definitions and does not change between two starts.
+- `App.Reload` does not panic if the app was created with `Config.DB`.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.20.0)
+
+## v0.19.4 - December 2026
+
+This completes the security checks of v0.19.3. Please upgrade if your schema files define a setter or a getter for a timestamp, such as `created_at`, or for the column of a relation, such as `tag_id`.
+
+- **Security:** users who may manage schemas, but are not root, cannot use, rename or replace the column of a field with a setter or a getter with a relation or a renamed field.
+- **Schemas:** a field with the name of a timestamp or of the column of a relation keeps its declaration in the schema file. Before, the next change of the schema removed it from the file. If you have such fields, check that they are still there.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.19.4)
+
+## v0.19.3 - December 2026
+
+This version has security fixes, please upgrade, above all if users who are not root may manage roles or schemas.
+
+- **Security:** only root users can give a role the root flag, change the rules of roles and permissions, change setters and getters, or let a schema use a table that is already in use. Existing rules, setters and getters work as before.
+- **Security:** an update of the library for rules, setters and getters fixes a known vulnerability. An expression that builds a very long string, more than about 1 MB, can fail with `memory budget exceeded` now.
+- **Relations:** the junction table of a many-to-many relation cannot have the name of a schema, and a new schema cannot have the name of a junction table.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.19.3)
+
+## v0.19.2 - December 2026
+
+This version has a security fix, please upgrade.
+
+- **Security:** `MAX_REQUEST_BODY_SIZE`, 4 MB by default, is also the limit of a compressed request after it is decompressed. A larger request gets `413`.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.19.2)
+
+## v0.19.1 - December 2026
+
+- **Security:** with `DB_SSLMODE=verify-ca` and no root certificate, the certificate of a PostgreSQL server was accepted for any host name. It has to match the name of the server now. If the connection fails after the upgrade, set `PGSSLROOTCERT` to the certificate of your authority.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.19.1)
+
+## v0.19.0 - December 2026
+
+- **Faster:** plugins and lists of content answer several times as many requests, and the binaries are smaller.
+- **Lists without a total:** `?count=false` skips the count of all records. `total` and `last_page` are 0 then.
+- **SQLite:** `DB_SQLITE_CACHE_SIZE` sets the megabytes that each connection can keep in memory.
+- **Changed:** `record.Get('id')` in a plugin returns the UUID as a string. Test your plugins before you upgrade a production server.
+- **Files:** S3 disks upload large files in parts of `chunk_size`, so they are not kept in memory.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.19.0)
+
 ## v0.18.0 - December 2026
 
 This version has security fixes in the JavaScript engine of the plugins. Please upgrade, especially if you use plugins.
