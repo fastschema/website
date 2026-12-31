@@ -144,6 +144,8 @@ The command checks the whole file before it changes the database: the encryption
 
 This check cannot find everything, for example a row that is larger than `max_allowed_packet` of MySQL, or a reference to a record that does not exist. So the restore can still fail later, or be interrupted. Then the database is incomplete. It has the table `_restore_incomplete`, and the app does not start with it. Repeat the command with another new, empty database.
 
+If an app was started with this database during the restore and has its own data there, the restore has written nothing. If the restore was killed in that moment, the table can still be left. Then only delete the table `_restore_incomplete`, and the app starts again. Check first that the data is that of the app and not a part of the backup.
+
 With `SCHEMA_STORE=files`, the schemas are written to `data/schemas`, which must not have other ones. With `SCHEMA_STORE=database`, they are the first version in the database.
 
 With `DB_MIGRATION_MODE=manual`, the tables are created by the command and there is no migration to apply.
@@ -236,7 +238,7 @@ An older version of FastSchema refuses a file with a newer format.
 }
 ```
 
-The `state` is `running`, `success` or `failed`. `not_included` has the tables and columns that are not in a complete backup. `problems` has the [values that cannot be restored](#values-that-cannot-be-restored), each with `table`, `column`, `reason` and `rows`.
+The `state` is `running`, `success` or `failed`. `not_included` has the tables and columns that are not in a complete backup. `problems` has the [values that cannot be restored](#values-that-cannot-be-restored), each with `table`, `column`, `reason` and `rows`. After 100 columns, a last entry with `*` as table and column counts the others.
 
 The status `409` means that a backup is running already, or that this server cannot make one. The message has the reason.
 
