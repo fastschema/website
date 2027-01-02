@@ -3,6 +3,28 @@ title: "Release Notes"
 description: "For older releases, see GitHub Releases."
 ---
 
+## v0.20.1 - January 2027
+
+This version is recommended for all apps, above all for apps with plugins or OpenID Connect. There are no migrations and no new settings.
+
+### Before you upgrade
+
+- **Errors in plugins:** if a function of a plugin fails because of an error of FastSchema, the answer now has the status of that error. For example, an update with `$expr` from the body of the request gets `400` instead of `500`. For internal errors, such as errors of the database, the client gets `Internal Server Error`, and the details are in the log. Errors that the script throws with its own message do not change. Check clients that read the former status or message. See [Errors](/docs/plugins/rules#errors).
+
+### Fixed
+
+- An error in a script of a plugin could stop the whole process.
+- OpenID Connect: when several users logged in at the same time after a start, a valid login could be refused with `401`.
+- `Math.random()` returned the same numbers in each new runtime of a plugin.
+- Plugins: functions that a script creates in a `for (let ...)` loop had the wrong value of the loop variable if the iteration ended with `continue`.
+
+### Changed
+
+- Plugins are faster, and a runtime is used for 1,000 calls instead of 200. Global variables of a plugin can live longer than before, but plugins still must not keep data in them.
+- The stack of an error in a script, for example in the log, no longer has the lines of the wrapper for Go functions.
+
+[All changes](https://github.com/fastschema/fastschema/releases/tag/v0.20.1)
+
 ## v0.20.0 - December 2026
 
 Make a backup of your database and read "Before you upgrade" first. All new features that change what the server does are off by default.

@@ -140,8 +140,8 @@ const order = ctx => {
 ```
 
 - The file, the line and the stack are not in the answer. They are in the [log](/docs/framework/logging) with the `trace_id` that the answer has in the header `X-Request-Id`.
-- The message is `Internal Server Error` if a file cannot be imported, because the reason has the path of the file.
-- The status is `500` for a resource handler. For a hook, it depends on the request, for example `400` if the hook stops the creation of a record. A property `status` of the error is not used.
+- The message is `Internal Server Error` if a file cannot be imported, because the reason has the path of the file, and for internal errors of FastSchema, such as an error of the database. To send another message, catch the error and throw your own.
+- The status is `500` for an error that a resource handler throws. An error of FastSchema keeps its own status, for example `400` for `$expr` from the body of a request, if the script does not replace it. For a hook, it depends on the request, for example `400` if the hook stops the creation of a record. A property `status` of the error is not used.
 - If the database refuses a value because of the [validation rules](/docs/concepts#validation-rules), the client gets the status `422` with the invalid fields.
 
 ## Many Calls at Once
